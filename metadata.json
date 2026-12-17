@@ -1,0 +1,8 @@
+{
+  "name": "Trade With Rose",
+  "description": "The future of intelligent crypto trading. An international cryptocurrency technology ecosystem uniting Signals, Trading Bot, Academy, Live Market, and AI Intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

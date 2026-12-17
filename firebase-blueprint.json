@@ -1,0 +1,321 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global CMS configuration (main published and draft) for Trade With Rose design theme, layout, apps, APKs, navigation, footer, SEO, and legal copy.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "heroSubtitle": { "type": "string", "maxLength": 500 },
+        "heroVideoUrl": { "type": "string", "maxLength": 500 },
+        "heroBannerUrl": { "type": "string", "maxLength": 500 },
+        "heroVideos": {
+          "type": "array",
+          "description": "Admin-managed collection of Hero 3D videos and interactive 3D scenes displayed in the main homepage hero."
+        },
+        "heroVideoSettings": {
+          "type": "object",
+          "description": "Configuration controlling random 3D video selection on every visit, repeat avoidance, pinned fallback selection, and packVersion."
+        },
+        "primaryCtaLabel": { "type": "string", "maxLength": 60 },
+        "secondaryCtaLabel": { "type": "string", "maxLength": 60 },
+        "designTheme": {
+          "type": "object",
+          "description": "Multicolor visual palette (Electric Blue, Neon Cyan, Light Sky Blue, Glowing Purple), global animation speed/intensity toggles, per-section background/gradient/accent overrides (sectionThemes), and social icon/name animation config (socialConfig)."
+        },
+        "homepageLayout": { "type": "object" },
+        "navigation": { "type": "object" },
+        "footer": { "type": "object" },
+        "signalsApp": { "type": "object" },
+        "tradingBot": { "type": "object" },
+        "academy": { "type": "object" },
+        "liveMarket": { "type": "object" },
+        "aiTech": { "type": "object" },
+        "about": { "type": "object" },
+        "socialLinks": { "type": "object" },
+        "seo": { "type": "object" },
+        "contact": { "type": "object" },
+        "legal": { "type": "object" },
+        "publishSettings": { "type": "object" },
+        "roseAi": { "type": "object" },
+        "backgroundMusic": {
+          "type": "object",
+          "description": "Configuration for continuous homepage background ambient music, uploaded audio track, default volume, fade durations, and autoplay default preference."
+        },
+        "whatsappSupport": {
+          "type": "object",
+          "description": "Official WhatsApp Support floating button settings: enabled flag, country code (default +92), business phone number, and welcome message."
+        },
+        "dataView": {
+          "type": "object",
+          "description": "Owner-controlled DATA VIEW terminal permissions, allowed member emails, module toggles, default Futures symbol/exchange/timeframe, and whale alert threshold."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["brandName", "tagline"]
+    },
+    "CustomPage": {
+      "title": "CustomPage",
+      "description": "Dynamic page created in the visual Page Builder.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "seoTitle": { "type": "string", "maxLength": 140 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "ogImageUrl": { "type": "string", "maxLength": 500 },
+        "backgroundColor": { "type": "string", "maxLength": 40 },
+        "sections": { "type": "array" },
+        "isPublished": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "sections", "isPublished", "authorUid"]
+    },
+    "RevisionItem": {
+      "title": "RevisionItem",
+      "description": "Published SiteConfig snapshot for revision history and rollback.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "snapshot": { "type": "object" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "snapshot", "createdBy"]
+    },
+    "AuditLogItem": {
+      "title": "AuditLogItem",
+      "description": "Administrative action audit trail entry.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 400 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "target", "actorUid"]
+    },
+    "AppDownloadStat": {
+      "title": "AppDownloadStat",
+      "description": "Aggregate download click counter per application.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string", "enum": ["signals", "trading-bot", "academy"] },
+        "clicks": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "clicks"]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "Educational or product demonstration video entry in the Video Library.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Trading Analysis",
+            "Cryptocurrency Education",
+            "AI Technology",
+            "Trading Bot Demonstrations",
+            "Market Psychology",
+            "Advanced Trading Concepts"
+          ]
+        },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "youtubeId": { "type": "string", "maxLength": 64 },
+        "duration": { "type": "string", "maxLength": 24 },
+        "isPublished": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "isPublished", "authorUid"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Ecosystem announcement or product update item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "category": { "type": "string", "maxLength": 40 },
+        "isPublished": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "isPublished", "authorUid"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor inquiry submitted via the public Contact page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "status"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Metadata record for uploaded image, video, screenshot, logo, or APK assets.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "filename": { "type": "string", "maxLength": 200 },
+        "mediaType": { "type": "string", "enum": ["image", "video", "apk", "audio"] },
+        "folder": { "type": "string", "maxLength": 60 },
+        "size": { "type": "number" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "url", "mediaType", "folder", "uploadedBy"]
+    },
+    "AnalyticsCounter": {
+      "title": "AnalyticsCounter",
+      "description": "Daily aggregate pageview counters.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "totalViews": { "type": "number" },
+        "routes": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "totalViews"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator identity document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin", "superadmin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Lightweight per-user DATA VIEW layout and symbol preferences (no high-frequency ticks).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "symbol": { "type": "string", "maxLength": 32 },
+        "exchange": { "type": "string", "enum": ["combined", "binance", "mexc", "bitget"] },
+        "timeframe": { "type": "string", "enum": ["1m", "3m", "5m", "15m", "30m", "1h", "4h", "1d"] },
+        "visiblePanels": { "type": "object" },
+        "whaleThresholdUsd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "symbol", "exchange", "timeframe"]
+    },
+    "UserThemePreference": {
+      "title": "UserThemePreference",
+      "description": "Strictly isolated per-user Dynamic Theme Engine settings (active theme, fonts, background, colors, animations, button & card styles).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activeThemeId": { "type": "string", "enum": ["original", "video", "animated", "glass", "royal-gold"] },
+        "font": { "type": "object" },
+        "background": { "type": "object" },
+        "colors": { "type": "object" },
+        "animations": { "type": "object" },
+        "buttonStyle": { "type": "string", "enum": ["theme-default", "glow", "glass", "solid", "luxury"] },
+        "cardStyle": { "type": "string", "enum": ["theme-default", "frosted", "elevated", "bordered", "luxury"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "activeThemeId", "font", "background", "colors", "animations", "buttonStyle", "cardStyle", "updatedAt"]
+    },
+    "ThemeCatalog": {
+      "title": "ThemeCatalog",
+      "description": "Owner-managed global theme library settings: enabled themes, default theme for new users, upload permissions, overrides, and custom presets.",
+      "type": "object",
+      "properties": {
+        "enabledThemes": { "type": "object" },
+        "defaultThemeId": { "type": "string", "enum": ["original", "video", "animated", "glass", "royal-gold"] },
+        "allowUserBackgroundUploads": { "type": "boolean" },
+        "globalAnimationIntensity": { "type": "string", "enum": ["subtle", "balanced", "cinematic"] },
+        "themeOverrides": { "type": "object" },
+        "customPresets": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["enabledThemes", "defaultThemeId", "allowUserBackgroundUploads", "globalAnimationIntensity", "themeOverrides", "customPresets", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/siteConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Published (`main`) and draft (`draft`) configuration documents."
+    },
+    "/customPages/{pageId}": {
+      "schema": { "$ref": "#/entities/CustomPage" },
+      "description": "Dynamic pages created in the Visual Page Builder."
+    },
+    "/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/RevisionItem" },
+      "description": "Published configuration revision snapshots for rollback."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogItem" },
+      "description": "Admin activity and publishing audit log."
+    },
+    "/appDownloadStats/{appId}": {
+      "schema": { "$ref": "#/entities/AppDownloadStat" },
+      "description": "Aggregate download click statistics per app."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Publicly readable (when published) video library items managed by administrators."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Published announcements managed by administrators."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact form submissions; writable by visitors, readable and manageable only by admins."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Foldered uploaded image, video, and APK media asset registry managed by admins."
+    },
+    "/analytics/{dateKey}": {
+      "schema": { "$ref": "#/entities/AnalyticsCounter" },
+      "description": "Daily visitor pageview counters readable by admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator registry."
+    },
+    "/userPreferences/{uid}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "Lightweight Data View user preferences scoped by Firebase UID."
+    },
+    "/userThemes/{uid}": {
+      "schema": { "$ref": "#/entities/UserThemePreference" },
+      "description": "Strictly isolated per-user theme preferences keyed by Firebase Auth UID."
+    },
+    "/themeCatalog/{docId}": {
+      "schema": { "$ref": "#/entities/ThemeCatalog" },
+      "description": "Owner-controlled global theme catalog (`main`), readable publicly and writable only by verified administrators."
+    }
+  }
+}

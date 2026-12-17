@@ -1,0 +1,45 @@
+{
+  "brandName": "TRADE WITH ROSE",
+  "defaultTitle": "Trade With Rose — The Future of Intelligent Crypto Trading",
+  "defaultDescription": "Explore Trade With Rose: cryptocurrency trading signals, automation technology, educational academy, live market charts, and AI-powered market structure intelligence.",
+  "defaultImage": "/assets/images/hero_crypto_vault_1794703794245.jpg",
+  "routes": {
+    "/apps/signals": {
+      "title": "Trade With Rose Signals App — Official Mobile Download",
+      "description": "Structured cryptocurrency trade setups with entry zones, invalidation stop-loss levels, and take-profit targets on Android & iOS.",
+      "image": "/assets/images/signals_app_showcase_1794703795157.jpg"
+    },
+    "/apps/trading-bot": {
+      "title": "Trade With Rose Trading Bot — Algorithmic Crypto Automation",
+      "description": "Rule-based cryptocurrency trading automation with non-custodial exchange API keys and automated drawdown guardrails.",
+      "image": "/assets/images/trading_bot_core_1794703796115.jpg"
+    },
+    "/apps/academy": {
+      "title": "Trade With Rose Academy — Institutional Crypto Education App",
+      "description": "Learn crypto market structure, liquidity analysis, Fair Value Gaps, Order Blocks, and disciplined risk management.",
+      "image": "/assets/images/academy_mastery_hub_1794703796094.jpg"
+    }
+  },
+  "apps": {
+    "signals": {
+      "apkUrl": "",
+      "apkFilename": "trade-with-rose-signals.apk",
+      "enabled": true,
+      "comingSoon": true
+    },
+    "trading-bot": {
+      "apkUrl": "",
+      "apkFilename": "trade-with-rose-bot.apk",
+      "enabled": true,
+      "comingSoon": true
+    },
+    "academy": {
+      "apkUrl": "",
+      "apkFilename": "trade-with-rose-academy.apk",
+      "enabled": true,
+      "comingSoon": true
+    }
+  },
+  "customSlugs": [],
+  "updatedAt": 1796065701474
+}

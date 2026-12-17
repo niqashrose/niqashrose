@@ -1,0 +1,606 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'niqashrose@gmail.com' ||
+        request.auth.token.email == 'niqashrose12@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'brandName', 'tagline', 'heroSubtitle', 'heroVideoUrl', 'heroBannerUrl',
+        'heroVideos', 'heroVideoSettings',
+        'logoUrl', 'primaryCtaLabel', 'secondaryCtaLabel', 'designTheme', 'homepageLayout',
+        'navigation', 'footer', 'signalsApp', 'tradingBot', 'academy', 'liveMarket',
+        'aiTech', 'about', 'socialLinks', 'seo', 'contact', 'legal',
+        'publishSettings', 'updatedAt', 'updatedBy'
+      ]) && data.keys().hasOnly([
+        'brandName', 'tagline', 'heroSubtitle', 'heroVideoUrl', 'heroBannerUrl',
+        'heroVideos', 'heroVideoSettings',
+        'logoUrl', 'primaryCtaLabel', 'secondaryCtaLabel', 'designTheme', 'homepageLayout',
+        'navigation', 'footer', 'signalsApp', 'tradingBot', 'academy', 'liveMarket',
+        'aiTech', 'about', 'socialLinks', 'seo', 'contact', 'legal',
+        'publishSettings', 'roseAi', 'backgroundMusic', 'whatsappSupport', 'dataView', 'updatedAt', 'updatedBy'
+      ])
+      && (!('roseAi' in data) || data.roseAi is map)
+      && (!('backgroundMusic' in data) || (
+        data.backgroundMusic is map
+        && data.backgroundMusic.keys().hasAll(['enabled', 'audioUrl', 'trackTitle', 'defaultVolume', 'defaultEnabled', 'fadeInMs', 'fadeOutMs'])
+        && data.backgroundMusic.keys().hasOnly(['enabled', 'audioUrl', 'trackTitle', 'defaultVolume', 'defaultEnabled', 'fadeInMs', 'fadeOutMs'])
+        && data.backgroundMusic.enabled is bool
+        && data.backgroundMusic.audioUrl is string && data.backgroundMusic.audioUrl.size() <= 500
+        && data.backgroundMusic.trackTitle is string && data.backgroundMusic.trackTitle.size() <= 140
+        && data.backgroundMusic.defaultVolume is number && data.backgroundMusic.defaultVolume >= 0 && data.backgroundMusic.defaultVolume <= 1
+        && data.backgroundMusic.defaultEnabled is bool
+        && data.backgroundMusic.fadeInMs is number && data.backgroundMusic.fadeInMs >= 0 && data.backgroundMusic.fadeInMs <= 10000
+        && data.backgroundMusic.fadeOutMs is number && data.backgroundMusic.fadeOutMs >= 0 && data.backgroundMusic.fadeOutMs <= 10000
+      ))
+      && (!('whatsappSupport' in data) || (
+        data.whatsappSupport is map
+        && data.whatsappSupport.keys().hasAll(['enabled', 'countryCode', 'phoneNumber', 'welcomeMessage'])
+        && data.whatsappSupport.keys().hasOnly(['enabled', 'countryCode', 'phoneNumber', 'welcomeMessage'])
+        && data.whatsappSupport.enabled is bool
+        && data.whatsappSupport.countryCode is string && data.whatsappSupport.countryCode.size() >= 1 && data.whatsappSupport.countryCode.size() <= 8
+        && data.whatsappSupport.phoneNumber is string && data.whatsappSupport.phoneNumber.size() <= 24
+        && data.whatsappSupport.welcomeMessage is string && data.whatsappSupport.welcomeMessage.size() >= 1 && data.whatsappSupport.welcomeMessage.size() <= 500
+      ))
+      && (!('dataView' in data) || (
+        data.dataView is map
+        && data.dataView.keys().hasAll(['enabled', 'accessMode', 'allowedEmails', 'modules', 'defaultSymbol', 'defaultExchange', 'defaultTimeframe', 'whaleThresholdUsd'])
+        && data.dataView.keys().hasOnly(['enabled', 'accessMode', 'allowedEmails', 'modules', 'defaultSymbol', 'defaultExchange', 'defaultTimeframe', 'whaleThresholdUsd'])
+        && data.dataView.enabled is bool
+        && data.dataView.accessMode in ['public', 'members', 'admin-only']
+        && data.dataView.allowedEmails is list && data.dataView.allowedEmails.size() <= 200
+        && data.dataView.modules is map
+        && data.dataView.defaultSymbol is string && data.dataView.defaultSymbol.size() >= 1 && data.dataView.defaultSymbol.size() <= 32
+        && data.dataView.defaultExchange in ['combined', 'binance', 'bybit', 'okx', 'mexc', 'bitget']
+        && data.dataView.defaultTimeframe in ['1m', '3m', '5m', '15m', '30m', '1h', '4h', '1d']
+        && data.dataView.whaleThresholdUsd is number && data.dataView.whaleThresholdUsd >= 5000 && data.dataView.whaleThresholdUsd <= 10000000
+      ))
+      && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+      && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160
+      && data.heroSubtitle is string && data.heroSubtitle.size() <= 500
+      && data.heroVideoUrl is string && data.heroVideoUrl.size() <= 500
+      && data.heroBannerUrl is string && data.heroBannerUrl.size() <= 500
+      && data.heroVideos is list
+      && data.heroVideos.size() <= 30
+      && (data.heroVideos.size() == 0 || data.heroVideos[0] is map)
+      && data.heroVideoSettings is map
+      && data.heroVideoSettings.keys().hasAll(['randomizeOnVisit', 'avoidImmediateRepeat', 'selectedVideoId'])
+      && data.heroVideoSettings.keys().hasOnly(['randomizeOnVisit', 'avoidImmediateRepeat', 'selectedVideoId', 'packVersion'])
+      && data.heroVideoSettings.randomizeOnVisit is bool
+      && data.heroVideoSettings.avoidImmediateRepeat is bool
+      && data.heroVideoSettings.selectedVideoId is string && data.heroVideoSettings.selectedVideoId.size() <= 128
+      && (!('packVersion' in data.heroVideoSettings) || (data.heroVideoSettings.packVersion is int && data.heroVideoSettings.packVersion >= 1 && data.heroVideoSettings.packVersion <= 100))
+      && data.logoUrl is string && data.logoUrl.size() <= 500
+      && data.primaryCtaLabel is string && data.primaryCtaLabel.size() <= 60
+      && data.secondaryCtaLabel is string && data.secondaryCtaLabel.size() <= 60
+      && data.designTheme is map
+      && data.homepageLayout is map
+      && data.navigation is map
+      && data.footer is map
+      && data.signalsApp is map
+      && data.tradingBot is map
+      && data.academy is map
+      && data.liveMarket is map
+      && data.aiTech is map
+      && data.about is map
+      && data.socialLinks is map
+      && data.seo is map
+      && data.contact is map
+      && data.legal is map
+      && data.publishSettings is map
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    function isValidCustomPage(data) {
+      return data.keys().hasAll([
+        'slug', 'title', 'seoTitle', 'seoDescription', 'ogImageUrl',
+        'backgroundColor', 'sections', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'slug', 'title', 'seoTitle', 'seoDescription', 'ogImageUrl',
+        'backgroundColor', 'sections', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ])
+      && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$')
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.seoTitle is string && data.seoTitle.size() <= 140
+      && data.seoDescription is string && data.seoDescription.size() <= 320
+      && data.ogImageUrl is string && data.ogImageUrl.size() <= 500
+      && data.backgroundColor is string && data.backgroundColor.size() <= 40
+      && data.sections is list && data.sections.size() <= 30
+      && data.isPublished is bool
+      && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128;
+    }
+
+    function isValidRevision(data) {
+      return data.keys().hasAll(['label', 'snapshot', 'createdBy', 'createdByEmail', 'createdAt'])
+      && data.keys().hasOnly(['label', 'snapshot', 'createdBy', 'createdByEmail', 'createdAt'])
+      && data.label is string && data.label.size() >= 1 && data.label.size() <= 160
+      && data.snapshot is map
+      && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+      && data.createdByEmail is string && data.createdByEmail.size() <= 160;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'target', 'details', 'actorUid', 'actorEmail', 'createdAt'])
+      && data.keys().hasOnly(['action', 'target', 'details', 'actorUid', 'actorEmail', 'createdAt'])
+      && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+      && data.target is string && data.target.size() >= 1 && data.target.size() <= 160
+      && data.details is string && data.details.size() <= 400
+      && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+      && data.actorEmail is string && data.actorEmail.size() <= 160;
+    }
+
+    function isValidAppDownloadStat(data, appId) {
+      return data.keys().hasAll(['appId', 'clicks', 'updatedAt'])
+      && data.keys().hasOnly(['appId', 'clicks', 'updatedAt'])
+      && appId in ['signals', 'trading-bot', 'academy']
+      && data.appId == appId
+      && data.clicks is number && data.clicks >= 1 && data.clicks <= 100000000;
+    }
+
+    function isValidVideoCategory(cat) {
+      return cat in [
+        'Trading Analysis',
+        'Cryptocurrency Education',
+        'AI Technology',
+        'Trading Bot Demonstrations',
+        'Market Psychology',
+        'Advanced Trading Concepts'
+      ];
+    }
+
+    function isValidVideoItem(data) {
+      return data.keys().hasAll([
+        'title', 'description', 'category', 'thumbnailUrl', 'videoUrl',
+        'youtubeId', 'duration', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'description', 'category', 'thumbnailUrl', 'videoUrl',
+        'youtubeId', 'duration', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+      && data.description is string && data.description.size() <= 1200
+      && isValidVideoCategory(data.category)
+      && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500
+      && data.videoUrl is string && data.videoUrl.size() <= 500
+      && data.youtubeId is string && data.youtubeId.size() <= 64
+      && data.duration is string && data.duration.size() <= 24
+      && data.isPublished is bool
+      && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+        'title', 'body', 'category', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'body', 'category', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+      && data.body is string && data.body.size() >= 2 && data.body.size() <= 1000
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+      && data.isPublished is bool
+      && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+        'name', 'email', 'subject', 'message', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'name', 'email', 'subject', 'message', 'status', 'createdAt'
+      ])
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+      && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160
+      && data.message is string && data.message.size() >= 5 && data.message.size() <= 3000
+      && data.status in ['new', 'reviewed', 'archived'];
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+        'name', 'url', 'filename', 'mediaType', 'folder', 'size', 'uploadedBy', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'name', 'url', 'filename', 'mediaType', 'folder', 'size', 'uploadedBy', 'createdAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+      && data.filename is string && data.filename.size() <= 200
+      && data.mediaType in ['image', 'video', 'apk', 'audio']
+      && data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 60
+      && data.size is number && data.size >= 0
+      && data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128;
+    }
+
+    function isValidAnalyticsDate(dateKey) {
+      return dateKey is string && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidAnalyticsCounter(data) {
+      return data.keys().hasAll(['dateKey', 'totalViews', 'routes', 'updatedAt'])
+      && data.keys().hasOnly(['dateKey', 'totalViews', 'routes', 'updatedAt'])
+      && isValidAnalyticsDate(data.dateKey)
+      && data.totalViews is number && data.totalViews >= 1 && data.totalViews <= 100000000
+      && data.routes is map;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['email', 'role', 'createdAt'])
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+      && data.role in ['admin', 'superadmin'];
+    }
+
+    match /siteConfig/{docId} {
+      // Only 'main' is publicly readable; 'draft' is strictly admin-only
+      allow get: if isValidId(docId) && (docId == 'main' || isAdmin());
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && docId in ['main', 'draft']
+        && isValidSiteConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /customPages/{pageId} {
+      allow get: if isValidId(pageId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(pageId)
+        && isValidCustomPage(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(pageId)
+        && isValidCustomPage(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(pageId);
+    }
+
+    match /revisions/{revisionId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(revisionId)
+        && isValidRevision(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(revisionId);
+    }
+
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /appDownloadStats/{appId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidAppDownloadStat(incoming(), appId)
+        && incoming().clicks == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidAppDownloadStat(incoming(), appId)
+        && incoming().clicks == existing().clicks + 1
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideoItem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideoItem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /mediaAssets/{assetId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(assetId)
+        && isValidMediaAsset(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(assetId)
+        && isValidMediaAsset(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'folder'])
+        && incoming().uploadedBy == existing().uploadedBy
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(assetId);
+    }
+
+    match /analytics/{dateKey} {
+      allow get, list: if isAdmin();
+      allow create: if isValidAnalyticsDate(dateKey)
+        && isValidAnalyticsCounter(incoming())
+        && incoming().dateKey == dateKey
+        && incoming().totalViews == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidAnalyticsDate(dateKey)
+        && isValidAnalyticsCounter(incoming())
+        && incoming().dateKey == existing().dateKey
+        && incoming().totalViews == existing().totalViews + 1
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isVerified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    function isValidThemeId(id) {
+      return id in ['original', 'video', 'animated', 'glass', 'royal-gold'];
+    }
+
+    function isValidThemeFont(font) {
+      return font in [
+        'Inter',
+        'Poppins',
+        'Roboto',
+        'Montserrat',
+        'Outfit',
+        'Open Sans',
+        'Playfair Display',
+        'Plus Jakarta Sans'
+      ];
+    }
+
+    function isValidFontPreferences(font) {
+      return font is map
+        && font.keys().hasAll(['mainFont', 'headingFont', 'bodyFont', 'fontSizeScale', 'fontWeight', 'letterSpacing', 'lineHeight'])
+        && font.keys().hasOnly(['mainFont', 'headingFont', 'bodyFont', 'fontSizeScale', 'fontWeight', 'letterSpacing', 'lineHeight'])
+        && isValidThemeFont(font.mainFont)
+        && isValidThemeFont(font.headingFont)
+        && isValidThemeFont(font.bodyFont)
+        && font.fontSizeScale is number && font.fontSizeScale >= 85 && font.fontSizeScale <= 120
+        && font.fontWeight is number && font.fontWeight >= 400 && font.fontWeight <= 700
+        && font.letterSpacing is number && font.letterSpacing >= -0.04 && font.letterSpacing <= 0.12
+        && font.lineHeight is number && font.lineHeight >= 1.25 && font.lineHeight <= 2.1;
+    }
+
+    function isValidBackgroundPreferences(bg) {
+      return bg is map
+        && bg.keys().hasAll(['mode', 'imageUrl', 'videoUrl', 'fallbackImageUrl', 'animatedPreset', 'brightness', 'blur', 'overlayOpacity', 'position', 'size'])
+        && bg.keys().hasOnly(['mode', 'imageUrl', 'videoUrl', 'fallbackImageUrl', 'animatedPreset', 'brightness', 'blur', 'overlayOpacity', 'position', 'size'])
+        && bg.mode in ['theme-default', 'image', 'video', 'animated']
+        && bg.imageUrl is string && bg.imageUrl.size() <= 500
+        && bg.videoUrl is string && bg.videoUrl.size() <= 500
+        && bg.fallbackImageUrl is string && bg.fallbackImageUrl.size() <= 500
+        && bg.animatedPreset in ['aurora-cyber', 'particle-nebula', 'gold-stardust', 'prism-wave']
+        && bg.brightness is number && bg.brightness >= 35 && bg.brightness <= 140
+        && bg.blur is number && bg.blur >= 0 && bg.blur <= 24
+        && bg.overlayOpacity is number && bg.overlayOpacity >= 10 && bg.overlayOpacity <= 90
+        && bg.position in ['center', 'top', 'bottom', 'left', 'right']
+        && bg.size in ['cover', 'contain'];
+    }
+
+    function isValidColorPreferences(colors) {
+      return colors is map
+        && colors.keys().hasAll([
+          'useCustomColors', 'primary', 'secondary', 'accent', 'background',
+          'cardBackground', 'text', 'heading', 'button', 'border', 'hover', 'gradientFrom', 'gradientTo'
+        ])
+        && colors.keys().hasOnly([
+          'useCustomColors', 'primary', 'secondary', 'accent', 'background',
+          'cardBackground', 'text', 'heading', 'button', 'border', 'hover', 'gradientFrom', 'gradientTo'
+        ])
+        && colors.useCustomColors is bool
+        && colors.primary is string && colors.primary.size() >= 4 && colors.primary.size() <= 16
+        && colors.secondary is string && colors.secondary.size() >= 4 && colors.secondary.size() <= 16
+        && colors.accent is string && colors.accent.size() >= 4 && colors.accent.size() <= 16
+        && colors.background is string && colors.background.size() >= 4 && colors.background.size() <= 16
+        && colors.cardBackground is string && colors.cardBackground.size() >= 4 && colors.cardBackground.size() <= 16
+        && colors.text is string && colors.text.size() >= 4 && colors.text.size() <= 16
+        && colors.heading is string && colors.heading.size() >= 4 && colors.heading.size() <= 16
+        && colors.button is string && colors.button.size() >= 4 && colors.button.size() <= 16
+        && colors.border is string && colors.border.size() >= 4 && colors.border.size() <= 16
+        && colors.hover is string && colors.hover.size() >= 4 && colors.hover.size() <= 16
+        && colors.gradientFrom is string && colors.gradientFrom.size() >= 4 && colors.gradientFrom.size() <= 16
+        && colors.gradientTo is string && colors.gradientTo.size() >= 4 && colors.gradientTo.size() <= 16;
+    }
+
+    function isValidAnimationPreferences(anim) {
+      return anim is map
+        && anim.keys().hasAll(['enabled', 'intensity', 'floatingParticles', 'glowBorders', 'smoothTransitions'])
+        && anim.keys().hasOnly(['enabled', 'intensity', 'floatingParticles', 'glowBorders', 'smoothTransitions'])
+        && anim.enabled is bool
+        && anim.intensity in ['subtle', 'balanced', 'cinematic']
+        && anim.floatingParticles is bool
+        && anim.glowBorders is bool
+        && anim.smoothTransitions is bool;
+    }
+
+    function isValidUserThemePreference(data, uid) {
+      return data.keys().hasAll([
+        'userId', 'activeThemeId', 'font', 'background', 'colors',
+        'animations', 'buttonStyle', 'cardStyle', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'activeThemeId', 'font', 'background', 'colors',
+        'animations', 'buttonStyle', 'cardStyle', 'updatedAt'
+      ])
+      && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+      && data.userId == request.auth.uid
+      && data.userId == uid
+      && isValidThemeId(data.activeThemeId)
+      && isValidFontPreferences(data.font)
+      && isValidBackgroundPreferences(data.background)
+      && isValidColorPreferences(data.colors)
+      && isValidAnimationPreferences(data.animations)
+      && data.buttonStyle in ['theme-default', 'glow', 'glass', 'solid', 'luxury']
+      && data.cardStyle in ['theme-default', 'frosted', 'elevated', 'bordered', 'luxury'];
+    }
+
+    function isValidThemeCatalog(data) {
+      return data.keys().hasAll([
+        'enabledThemes', 'defaultThemeId', 'allowUserBackgroundUploads',
+        'globalAnimationIntensity', 'themeOverrides', 'customPresets', 'updatedAt', 'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'enabledThemes', 'defaultThemeId', 'allowUserBackgroundUploads',
+        'globalAnimationIntensity', 'themeOverrides', 'customPresets', 'updatedAt', 'updatedBy'
+      ])
+      && data.enabledThemes is map
+      && data.enabledThemes.keys().hasAll(['original', 'video', 'animated', 'glass', 'royal-gold'])
+      && data.enabledThemes.keys().hasOnly(['original', 'video', 'animated', 'glass', 'royal-gold'])
+      && data.enabledThemes.original == true
+      && data.enabledThemes.video is bool
+      && data.enabledThemes.animated is bool
+      && data.enabledThemes.glass is bool
+      && data.enabledThemes['royal-gold'] is bool
+      && isValidThemeId(data.defaultThemeId)
+      && data.allowUserBackgroundUploads is bool
+      && data.globalAnimationIntensity in ['subtle', 'balanced', 'cinematic']
+      && data.themeOverrides is map
+      && data.customPresets is list && data.customPresets.size() <= 12
+      && (data.customPresets.size() == 0 || data.customPresets[0] is map)
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    match /userPreferences/{uid} {
+      allow get: if isVerified() && request.auth.uid == uid && isValidId(uid);
+      allow list: if false;
+      allow create, update: if isVerified()
+        && request.auth.uid == uid
+        && isValidId(uid)
+        && incoming().keys().hasAll(['uid', 'symbol', 'exchange', 'timeframe', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'symbol', 'exchange', 'timeframe', 'visiblePanels', 'whaleThresholdUsd', 'updatedAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().symbol is string && incoming().symbol.size() >= 2 && incoming().symbol.size() <= 32
+        && incoming().exchange in ['combined', 'binance', 'mexc', 'bitget']
+        && incoming().timeframe in ['1m', '3m', '5m', '15m', '30m', '1h', '4h', '1d']
+        && (!('visiblePanels' in incoming()) || incoming().visiblePanels is map)
+        && (!('whaleThresholdUsd' in incoming()) || (incoming().whaleThresholdUsd is number && incoming().whaleThresholdUsd >= 5000 && incoming().whaleThresholdUsd <= 10000000))
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerified() && request.auth.uid == uid && isValidId(uid);
+    }
+
+    match /userThemes/{uid} {
+      // Strictly isolated per authenticated user UID: no other user or owner can read/list/overwrite another user's theme
+      allow get: if isVerified() && request.auth.uid == uid && isValidId(uid);
+      allow list: if false;
+      allow create: if isVerified()
+        && request.auth.uid == uid
+        && isValidId(uid)
+        && isValidUserThemePreference(incoming(), uid)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && request.auth.uid == uid
+        && isValidId(uid)
+        && isValidUserThemePreference(incoming(), uid)
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeThemeId', 'font', 'background', 'colors',
+          'animations', 'buttonStyle', 'cardStyle', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerified() && request.auth.uid == uid && isValidId(uid);
+    }
+
+    match /themeCatalog/{docId} {
+      // Public read of global theme availability/defaults; writes strictly verified Owner/Admin only
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && docId == 'main'
+        && isValidThemeCatalog(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && docId == 'main'
+        && isValidThemeCatalog(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabledThemes', 'defaultThemeId', 'allowUserBackgroundUploads',
+          'globalAnimationIntensity', 'themeOverrides', 'customPresets', 'updatedAt', 'updatedBy'
+        ])
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
