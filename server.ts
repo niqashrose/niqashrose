@@ -2436,15 +2436,23 @@ async function startServer(): Promise<void> {
         const parsed = JSON.parse(fs.readFileSync(EXPERIENCE_3D_CONFIG_PATH, 'utf8'));
         const sanitized = sanitizeExperience3DConfig(parsed?.config || parsed);
         const home = sanitized.pages['/'];
+        const tradingBot = sanitized.pages['/app/trading-bot'];
         const isStaleDisabledHome =
           (!home || !home.enabled || home.designIds.length === 0) &&
           (!sanitized.updatedAt || sanitized.updatedAt < '2026-12-25T00:00:00.000Z');
-        if (isStaleDisabledHome) {
+        const isStaleDisabledBot =
+          (!tradingBot ||
+            !tradingBot.enabled ||
+            tradingBot.designIds.length === 0 ||
+            !tradingBot.designIds.includes('rose-bot-vault-3d')) &&
+          (!sanitized.updatedAt || sanitized.updatedAt < '2026-12-25T09:22:00.000Z');
+        if (isStaleDisabledHome || isStaleDisabledBot) {
           return {
             ...sanitized,
             pages: {
               ...sanitized.pages,
-              '/': defaults.pages['/'],
+              ...(isStaleDisabledHome ? { '/': defaults.pages['/'] } : {}),
+              ...(isStaleDisabledBot ? { '/app/trading-bot': defaults.pages['/app/trading-bot'] } : {}),
             },
           };
         }

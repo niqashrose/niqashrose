@@ -9,7 +9,7 @@ export function CommunityPage() {
   return (
     <div className="relative overflow-hidden">
       <CinematicSectionBackdrop variant="social" />
-      <div className="relative z-10 w-full px-1 py-6 sm:px-6 lg:px-8 sm:py-16 space-y-6 sm:space-y-14">
+      <div className="relative z-10 w-full px-3.5 py-6 sm:px-6 lg:px-8 sm:py-16 space-y-6 sm:space-y-14">
         <ScrollReveal>
           <div className="max-w-5xl space-y-2 sm:space-y-3">
             <p className="text-xs sm:text-sm font-semibold tracking-widest text-sky-300 uppercase">

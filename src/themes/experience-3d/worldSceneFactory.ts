@@ -47,6 +47,7 @@ import {
   buildAiIntelligenceLab,
 } from '../page-worlds/buildAiIntelligenceLab';
 import { buildIntelligenceUniverseScene } from './buildIntelligenceUniverseScene';
+import { buildRoseBotQuantumVault } from './buildRoseBotQuantumVault';
 import { createLivingCommunityEcosystem } from './livingCommunityEcosystem';
 
 const LIVING_WORLD_KEYS = new Set<string>(Object.keys(REGISTERED_LIVING_WORLDS));
@@ -392,6 +393,39 @@ export function buildManagedWorldScene(params: {
 }): ManagedWorldScene {
   const { designId, shared, width, height, initialScroll, isMobileLayout, isPortrait, isSoftwareGl } =
     params;
+
+  if (designId === 'rose-bot-vault-3d') {
+    const built = buildRoseBotQuantumVault({
+      envTex: shared.envTex,
+      maxAnisotropy: shared.maxAnisotropy,
+      width,
+      height,
+      initialScroll,
+    });
+    return {
+      designId,
+      scene: built.scene,
+      camera: built.camera,
+      exposure: built.exposure,
+      accentColor: new THREE.Color('#F5C451'),
+      fogColor: built.fogColor,
+      resize: built.resize,
+      update: (frame) => {
+        built.update({
+          elapsed: frame.elapsed,
+          delta: frame.delta,
+          scrollProgress: frame.scrollProgress,
+          pointerX: frame.pointerX,
+          pointerY: frame.pointerY,
+          isPortrait: frame.isPortrait,
+          reducedMotion: frame.reducedMotion,
+          transitionGlide: frame.transitionGlide,
+          market: frame.market,
+        });
+      },
+      dispose: built.dispose,
+    };
+  }
 
   if (LIVING_WORLD_KEYS.has(designId)) {
     return buildLivingManagedScene(

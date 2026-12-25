@@ -5,7 +5,7 @@ export function AboutPage() {
   const a = config.about;
 
   return (
-    <div className="w-full px-1 py-6 sm:px-6 lg:px-8 sm:py-16 space-y-6 sm:space-y-14">
+    <div className="w-full px-3.5 py-6 sm:px-6 lg:px-8 sm:py-16 space-y-6 sm:space-y-14">
       <div className="space-y-2.5 sm:space-y-4">
         <p className="text-xs sm:text-sm font-semibold tracking-widest text-cyan-300 uppercase">
           About {config.brandName}

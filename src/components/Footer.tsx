@@ -11,7 +11,7 @@ export function Footer() {
     <footer className="relative overflow-hidden border-t border-cyan-500/20 bg-[#010309]">
       <CinematicSectionBackdrop variant="footer" homeSectionVideo={null} />
 
-      <div className="relative z-10 w-full px-1 py-5 sm:px-3 sm:py-10 lg:px-8 lg:py-14">
+      <div className="relative z-10 w-full px-4 pt-8 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-10 lg:px-8 lg:py-14">
         <ScrollReveal>
           <div className="grid gap-5 sm:gap-10 md:grid-cols-2 lg:grid-cols-12">
             {/* Brand Column */}
@@ -209,17 +209,17 @@ export function Footer() {
           <p className="text-sm leading-relaxed text-slate-400 max-w-5xl">
             Risk Disclosure: {config.legal.riskDisclaimer}
           </p>
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 shrink-0">
             {config.footer.showReducedMotionToggle && (
               <button
                 type="button"
                 onClick={toggleReducedMotion}
-                className="rounded-lg border border-cyan-500/30 bg-[#061129]/80 px-3.5 py-2 text-sm font-medium text-slate-200 hover:border-cyan-400 hover:text-white whitespace-nowrap cursor-pointer"
+                className="rounded-lg border border-cyan-500/30 bg-[#061129]/80 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:border-cyan-400 hover:text-white whitespace-nowrap cursor-pointer"
               >
                 Motion: {reducedMotion ? 'Reduced' : 'Standard'}
               </button>
             )}
-            <span className="text-sm text-slate-400 whitespace-nowrap">
+            <span className="text-xs sm:text-sm text-slate-400 sm:whitespace-nowrap">
               © {new Date().getFullYear()} {config.footer.copyrightText || config.brandName}
             </span>
           </div>

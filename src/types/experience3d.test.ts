@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_ROTATION_INTERVAL_SEC,
   EXPERIENCE_3D_DESIGN_IDS,
+  TRADING_BOT_3D_DESIGN_IDS,
   createCombinedHomepagePreviewAssignment,
   createDefaultExperience3DConfig,
   normalizeExperience3DRoute,
@@ -10,7 +11,7 @@ import {
   sanitizeExperience3DConfig,
 } from './experience3d.ts';
 
-test('default 3D Experience Manager starts Homepage with World 01 (#1) first and all 16 worlds rotating every 40s while keeping inner pages disabled', () => {
+test('default 3D Experience Manager enables Homepage (all 16 worlds) and Trading Bot app page (Rose AI Bot Bitcoin & Robots worlds)', () => {
   const cfg = createDefaultExperience3DConfig();
   assert.equal(cfg.defaultRotationIntervalSec, 40);
   assert.equal(cfg.pages['/'].enabled, true);
@@ -18,8 +19,16 @@ test('default 3D Experience Manager starts Homepage with World 01 (#1) first and
   assert.equal(cfg.pages['/'].designIds.length, EXPERIENCE_3D_DESIGN_IDS.length);
   assert.equal(cfg.pages['/'].designIds[0], 'world-11-live-btc-robot-exchange');
   assert.equal(cfg.pages['/'].rotationIntervalSec, DEFAULT_ROTATION_INTERVAL_SEC);
+
+  const botPage = cfg.pages['/app/trading-bot'];
+  assert.ok(botPage, 'Trading Bot app page must have a default 3D assignment');
+  assert.equal(botPage.enabled, true);
+  assert.equal(botPage.desktopOnly, false);
+  assert.deepEqual(botPage.designIds, [...TRADING_BOT_3D_DESIGN_IDS]);
+  assert.equal(botPage.designIds[0], 'rose-bot-vault-3d');
+
   for (const [route, assignment] of Object.entries(cfg.pages)) {
-    if (route === '/') continue;
+    if (route === '/' || route === '/app/trading-bot') continue;
     assert.equal(assignment.enabled, false, `Inner route ${route} must start disabled`);
     assert.deepEqual(assignment.designIds, []);
     assert.equal(assignment.rotationIntervalSec, DEFAULT_ROTATION_INTERVAL_SEC);

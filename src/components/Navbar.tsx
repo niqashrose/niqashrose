@@ -589,7 +589,7 @@ export function Navbar() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={animOn ? { opacity: 0, height: 0 } : undefined}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden border-t border-cyan-400/25 bg-[#040B1E]/98 px-2.5 py-2.5 sm:px-3 sm:py-3 lg:hidden backdrop-blur-xl"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-cyan-400/25 bg-[#040B1E]/98 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-3 lg:hidden backdrop-blur-xl"
           >
             <div className="grid gap-1">
               {[

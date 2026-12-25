@@ -241,7 +241,7 @@ export function ThemeFloatingStatus() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-20 z-[320] flex max-w-sm items-center gap-2.5 rounded-xl border border-cyan-400/35 bg-[#081228]/95 px-4 py-3 text-xs font-medium text-slate-100 shadow-[0_14px_38px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:right-6 sm:bottom-6"
+          className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[320] mx-auto flex max-w-sm items-center gap-2.5 rounded-xl border border-cyan-400/35 bg-[#081228]/95 px-4 py-3 text-xs font-medium text-slate-100 shadow-[0_14px_38px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:inset-x-auto sm:right-6 sm:bottom-6"
         >
           <Sparkles className="h-4 w-4 shrink-0 text-cyan-300" />
           <span className="flex-1 leading-relaxed">{toastMessage}</span>

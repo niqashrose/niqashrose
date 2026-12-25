@@ -298,7 +298,7 @@ export function RoseAiChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-2.5 right-2.5 sm:bottom-6 sm:right-6 z-[240] pointer-events-none">
+    <div className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] right-[calc(0.75rem+env(safe-area-inset-right,0px))] sm:bottom-6 sm:right-6 z-[240] pointer-events-none">
       <AnimatePresence>
         {isOpen && (
           <motion.section
@@ -308,7 +308,7 @@ export function RoseAiChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={animOn ? { opacity: 0, y: 14, scale: 0.97 } : undefined}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto fixed inset-x-3 bottom-3 top-16 sm:inset-auto sm:bottom-0 sm:right-0 flex flex-col overflow-hidden rounded-2xl border border-cyan-500/35 bg-[#050C1F]/98 shadow-[0_24px_64px_-12px_rgba(2,6,23,0.95),0_0_32px_-12px_rgba(6,182,212,0.45)] backdrop-blur-xl sm:w-[400px] sm:h-[min(600px,calc(100dvh-6rem))]"
+            className="pointer-events-auto fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] top-[max(3.75rem,env(safe-area-inset-top,0px))] sm:inset-auto sm:bottom-0 sm:right-0 flex flex-col overflow-hidden rounded-2xl border border-cyan-500/35 bg-[#050C1F]/98 shadow-[0_24px_64px_-12px_rgba(2,6,23,0.95),0_0_32px_-12px_rgba(6,182,212,0.45)] backdrop-blur-xl sm:w-[400px] sm:h-[min(600px,calc(100dvh-6rem))]"
           >
             {/* Top Brand Accent Line */}
             <div

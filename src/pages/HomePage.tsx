@@ -393,7 +393,7 @@ export function HomePage() {
             )}
 
             <div
-              className={`relative z-10 w-full px-1 sm:px-6 lg:px-8 ${
+              className={`relative z-10 w-full px-3.5 sm:px-6 lg:px-8 ${
                 useFullBleedHeroVideo ? 'pt-3 pb-6 sm:pt-5 sm:pb-10 md:py-24' : 'py-6 sm:py-14 lg:py-24'
               }`}
             >
@@ -414,17 +414,17 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={scrollToEcosystem}
-                    className={`twr-radius twr-multicolor-animated-btn inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3.5 text-xs sm:text-base font-bold text-white cursor-pointer whitespace-nowrap transition-all hover:scale-105`}
+                    className={`twr-radius twr-multicolor-animated-btn inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-3.5 text-xs sm:text-base font-bold text-white cursor-pointer max-w-full sm:whitespace-nowrap transition-all hover:scale-105`}
                   >
                     <span>{config.primaryCtaLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/market')}
-                    className="twr-radius inline-flex items-center gap-1.5 sm:gap-2 border border-sky-400/35 bg-[#071129]/85 px-3.5 sm:px-6 py-2.5 sm:py-3.5 text-xs sm:text-base font-semibold text-slate-100 transition-all hover:border-cyan-300 hover:bg-[#0B1B3D] hover:text-white cursor-pointer whitespace-nowrap"
+                    className="twr-radius inline-flex items-center justify-center gap-1.5 sm:gap-2 border border-sky-400/35 bg-[#071129]/85 px-4 sm:px-6 py-2.5 sm:py-3.5 text-xs sm:text-base font-semibold text-slate-100 transition-all hover:border-cyan-300 hover:bg-[#0B1B3D] hover:text-white cursor-pointer max-w-full sm:whitespace-nowrap"
                   >
-                    <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-300" />
+                    <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-300 shrink-0" />
                     <span>{config.secondaryCtaLabel}</span>
                   </button>
                   <AndroidAppDownloadButton status={androidApkStatus} />
@@ -474,7 +474,7 @@ export function HomePage() {
             key="announcements"
             className={`relative overflow-hidden border-b border-cyan-500/20 ${annBgClass}`}
           >
-            <div className="w-full px-1 py-2.5 sm:px-6 sm:py-4 lg:px-8">
+            <div className="w-full px-3.5 py-2.5 sm:px-6 sm:py-4 lg:px-8">
               <div className="flex flex-col gap-1.5 sm:gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs sm:text-base text-slate-200 leading-snug">
                   <span className="font-semibold text-sky-300">{announcements[0].category}:</span>{' '}
@@ -522,7 +522,7 @@ export function HomePage() {
               variant="live-market"
               homeSectionVideo={homeSectionVideos?.['live-market']}
             />
-            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8">
+            <div className="relative z-10 w-full px-3.5 sm:px-6 lg:px-8">
               <ScrollReveal>
                 <div className="flex flex-col gap-3 sm:gap-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
@@ -671,7 +671,7 @@ export function HomePage() {
               variant="intelligence"
               homeSectionVideo={homeSectionVideos?.intelligence}
             />
-            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
+            <div className="relative z-10 w-full px-3.5 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
               <ScrollReveal>
                 <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div>
@@ -719,7 +719,7 @@ export function HomePage() {
               variant="videos"
               homeSectionVideo={homeSectionVideos?.videos}
             />
-            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8">
+            <div className="relative z-10 w-full px-3.5 sm:px-6 lg:px-8">
               <ScrollReveal>
                 <VideoGalleryShowcase isHomepage maxItems={6} />
               </ScrollReveal>
@@ -737,7 +737,7 @@ export function HomePage() {
               variant="social"
               homeSectionVideo={homeSectionVideos?.social}
             />
-            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8 text-center">
+            <div className="relative z-10 w-full px-3.5 sm:px-6 lg:px-8 text-center">
               <ScrollReveal>
                 <p className="text-xs sm:text-sm font-semibold tracking-widest text-sky-300 uppercase">
                   Global Community

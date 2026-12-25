@@ -630,7 +630,7 @@ export function AnimatedProHomePage({
                 className="font-display text-[1.48rem] min-[390px]:text-[1.62rem] sm:text-[2.6rem] lg:text-[2.75rem] xl:text-[3.2rem] font-extrabold tracking-tight leading-[1.1] drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)]"
               >
                 <span className="block text-white">{config.brandName}</span>
-                <span className="block text-[#FFDE1A] min-h-[1.15em] whitespace-nowrap">
+                <span className="block text-[#FFDE1A] min-h-[1.15em] break-words sm:whitespace-nowrap">
                   {typedKeyword}
                   <span
                     aria-hidden="true"
@@ -646,7 +646,7 @@ export function AnimatedProHomePage({
               </p>
 
               {/* digitalroar.ae Signature Gold-Bordered Glow Pills */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                 <MagneticButton
                   type="button"
                   reducedMotion={reducedMotion}
@@ -673,7 +673,7 @@ export function AnimatedProHomePage({
                     rel="noopener noreferrer"
                     data-testid="hero-android-app-btn"
                     onClick={() => trackAppDownloadClick('signals')}
-                    className="twr-android-app-animated col-span-2 sm:col-span-1 inline-flex min-h-[46px] sm:min-h-[50px] w-full sm:w-auto items-center justify-center gap-2 rounded-full px-5 py-2.5 sm:py-3 text-xs font-extrabold uppercase tracking-wider whitespace-nowrap"
+                    className="twr-android-app-animated col-span-1 min-[360px]:col-span-2 sm:col-span-1 inline-flex min-h-[46px] sm:min-h-[50px] w-full sm:w-auto items-center justify-center gap-2 rounded-full px-5 py-2.5 sm:py-3 text-xs font-extrabold uppercase tracking-wider whitespace-nowrap"
                   >
                     <Download className="twr-dl-icon-anim relative z-10 h-4 w-4 shrink-0" />
                     <span className="relative z-10">Android App</span>
@@ -1052,7 +1052,7 @@ export function AnimatedProHomePage({
                 and mobile signal delivery come together inside {config.brandName}. Everything is
                 engineered so traders and businesses move faster with verifiable clarity.
               </p>
-              <div className="grid grid-cols-2 sm:flex sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                 <button
                   type="button"
                   onClick={() => onOpenEnquiry('Book Consultation')}
@@ -1102,7 +1102,7 @@ export function AnimatedProHomePage({
 
           {/* Signature digitalroar.ae "Let's Discuss Your Vision." Gold-Bordered Rounded Banner */}
           <ScrollReveal direction="zoom" reducedMotion={reducedMotion}>
-            <div className="flex flex-col gap-4 sm:gap-5 rounded-3xl sm:rounded-full border border-[#FFDE1A]/65 bg-[#1F2024]/95 px-5 py-5 sm:px-10 sm:py-5 backdrop-blur-md shadow-[0_0_28px_-10px_rgba(255,222,26,0.35),inset_0_1px_0_rgba(255,255,255,0.07)] lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-4 sm:gap-5 rounded-3xl sm:rounded-full border border-[#FFDE1A]/65 bg-[#1F2024]/95 px-4 py-5 sm:px-10 sm:py-5 backdrop-blur-md shadow-[0_0_28px_-10px_rgba(255,222,26,0.35),inset_0_1px_0_rgba(255,255,255,0.07)] lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1 text-center lg:text-left">
                 <h2 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-white">
                   Let&apos;s Discuss Your <span className="text-[#FFDE1A]">Vision.</span>
@@ -1116,10 +1116,10 @@ export function AnimatedProHomePage({
                 <button
                   type="button"
                   onClick={() => onOpenEnquiry('Schedule a Call')}
-                  className="dr-outline-pill inline-flex min-h-[44px] sm:min-h-[46px] items-center justify-center gap-2 px-6 sm:px-7 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap"
+                  className="dr-outline-pill inline-flex min-h-[44px] sm:min-h-[46px] max-w-full items-center justify-center gap-2 px-5 sm:px-7 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider cursor-pointer sm:whitespace-nowrap"
                 >
                   <span>Schedule a Call Now</span>
-                  <ArrowUpRight className="h-4 w-4 text-[#FFDE1A]" />
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-[#FFDE1A]" />
                 </button>
 
                 {whatsappValidation.valid && whatsappValidation.clickToChatUrl && (
@@ -1576,9 +1576,9 @@ export function AnimatedProHomePage({
                 {config.contact.regionLabel && (
                   <div className="flex items-start gap-3 text-white">
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#FFDE1A]" />
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-extrabold">Operations</div>
-                      <div className="text-slate-300">
+                      <div className="text-slate-300 break-words">
                         {config.contact.regionLabel}
                         {config.contact.responseTime ? ` · ${config.contact.responseTime}` : ''}
                       </div>

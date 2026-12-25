@@ -98,14 +98,14 @@ export function resolveSafePixelRatio(params: {
 }): { canvasDpr: number; targetDpr: number } {
   const rawDpr = Math.max(1, Number.isFinite(params.devicePixelRatio) ? params.devicePixelRatio : 1);
   if (params.isSoftwareGl) {
-    return { canvasDpr: 1, targetDpr: 0.85 };
+    return { canvasDpr: 1, targetDpr: 0.8 };
   }
   if (params.isMobile) {
-    const canvasDpr = Math.min(rawDpr, 1.5);
-    const targetDpr = params.isMorphing ? Math.min(canvasDpr, 1.0) : canvasDpr;
+    const canvasDpr = Math.min(rawDpr, 1.25);
+    const targetDpr = params.isMorphing ? 0.9 : canvasDpr;
     return { canvasDpr, targetDpr };
   }
-  const canvasDpr = Math.min(rawDpr, 2.0);
-  const targetDpr = params.isMorphing ? Math.min(canvasDpr, 1.5) : canvasDpr;
+  const canvasDpr = Math.min(rawDpr, 1.5);
+  const targetDpr = params.isMorphing ? 1.0 : canvasDpr;
   return { canvasDpr, targetDpr };
 }

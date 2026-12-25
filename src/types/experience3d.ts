@@ -14,7 +14,8 @@ export type Experience3DDesignId =
   | 'future-tech-metropolis'
   | 'services-universe'
   | 'web3-dimension'
-  | 'ai-intelligence-lab';
+  | 'ai-intelligence-lab'
+  | 'rose-bot-vault-3d';
 
 export type Experience3DCategory = 'living-worlds' | 'flagship-universes' | 'dedicated-spaces';
 
@@ -213,6 +214,16 @@ export const EXPERIENCE_3D_DESIGNS: readonly Experience3DDesignMeta[] = [
     accentPrimary: '#A855F7',
     accentSecondary: '#38BDF8',
   },
+  {
+    id: 'rose-bot-vault-3d',
+    name: 'Rose Bot Quantum Vault',
+    shortName: 'Bot Quantum Vault',
+    category: 'dedicated-spaces',
+    categoryLabel: 'Dedicated 3D Space',
+    tagline: 'Rose-Gold Bitcoin Execution Reactor, 4 Autonomous Guardian Bots & Live Liquidity Arc',
+    accentPrimary: '#F5C451',
+    accentSecondary: '#38BDF8',
+  },
 ] as const;
 
 export const EXPERIENCE_3D_DESIGN_IDS: readonly Experience3DDesignId[] = EXPERIENCE_3D_DESIGNS.map(
@@ -237,6 +248,11 @@ export const BUILTIN_WEBSITE_PAGES: readonly Experience3DPageMeta[] = [
   { route: '/community', label: 'Community', description: 'Official global social channels & updates' },
   { route: '/contact', label: 'Contact', description: 'Direct contact form & support channels' },
   { route: '/legal', label: 'Legal', description: 'Terms, privacy & risk disclosures' },
+  { route: '/app/trading-bot', label: 'Trading Bot App', description: 'Trade With Rose Trading Bot app showcase & downloads' },
+] as const;
+
+export const TRADING_BOT_3D_DESIGN_IDS: readonly Experience3DDesignId[] = [
+  'rose-bot-vault-3d',
 ] as const;
 
 export function isValidExperience3DDesignId(value: unknown): value is Experience3DDesignId {
@@ -280,6 +296,13 @@ export function createDefaultExperience3DConfig(): Experience3DConfigState {
         rotationIntervalSec: DEFAULT_ROTATION_INTERVAL_SEC,
         desktopOnly: true,
       };
+    } else if (page.route === '/app/trading-bot') {
+      pages[page.route] = {
+        enabled: true,
+        designIds: [...TRADING_BOT_3D_DESIGN_IDS],
+        rotationIntervalSec: DEFAULT_ROTATION_INTERVAL_SEC,
+        desktopOnly: false,
+      };
     } else {
       pages[page.route] = {
         enabled: false,
@@ -292,7 +315,7 @@ export function createDefaultExperience3DConfig(): Experience3DConfigState {
   return {
     defaultRotationIntervalSec: DEFAULT_ROTATION_INTERVAL_SEC,
     pages,
-    updatedAt: '2026-12-24T23:25:00.000Z',
+    updatedAt: '2026-12-25T09:22:00.000Z',
     updatedBy: 'system',
   };
 }

@@ -10,6 +10,7 @@ interface AppInteractiveShowcaseProps {
   studioImage: string;
   reducedMotion?: boolean;
   onExpandImage?: (url: string) => void;
+  external3DStageActive?: boolean;
 }
 
 export function AppInteractiveShowcase({
@@ -18,6 +19,7 @@ export function AppInteractiveShowcase({
   studioImage,
   reducedMotion = false,
   onExpandImage,
+  external3DStageActive = false,
 }: AppInteractiveShowcaseProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
@@ -42,7 +44,7 @@ export function AppInteractiveShowcase({
     <section
       aria-label={`${app.title} architecture and studio showcase`}
       style={{
-        backgroundColor: preset.surfaceAltBg,
+        backgroundColor: external3DStageActive ? 'rgba(6, 10, 19, 0.54)' : preset.surfaceAltBg,
         borderColor: preset.borderHex,
       }}
       className="w-full border-b py-10 sm:py-14"
@@ -52,7 +54,7 @@ export function AppInteractiveShowcase({
         <div
           style={{
             borderColor: preset.borderHex,
-            backgroundColor: preset.surfaceBg,
+            backgroundColor: external3DStageActive ? 'rgba(9, 14, 26, 0.78)' : preset.surfaceBg,
           }}
           className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 rounded-2xl border overflow-hidden"
         >

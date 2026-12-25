@@ -78,26 +78,26 @@ export function ContactPage() {
             </p>
           </div>
 
-          <div className="space-y-3 sm:space-y-4 rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-3.5 sm:p-6 text-sm sm:text-base">
+          <div className="space-y-3 sm:space-y-4 rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-4 sm:p-6 text-sm sm:text-base">
             <div className="flex items-start gap-3">
               <Mail className="h-5 w-5 text-cyan-300 mt-1 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <div className="font-medium text-white">Support</div>
-                <div className="text-slate-400">{config.contact.supportEmail}</div>
+                <div className="text-slate-400 break-all">{config.contact.supportEmail}</div>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Mail className="h-5 w-5 text-cyan-300 mt-1 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <div className="font-medium text-white">Partnerships</div>
-                <div className="text-slate-400">{config.contact.businessEmail}</div>
+                <div className="text-slate-400 break-all">{config.contact.businessEmail}</div>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <MapPin className="h-5 w-5 text-cyan-300 mt-1 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <div className="font-medium text-white">Operations</div>
-                <div className="text-slate-400">
+                <div className="text-slate-400 break-words">
                   {config.contact.regionLabel} · {config.contact.responseTime}
                 </div>
               </div>

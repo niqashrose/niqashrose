@@ -205,7 +205,20 @@ function AppShell() {
     route.startsWith('/market/') ||
     route.startsWith('/app/') ||
     route.startsWith('/apps/');
-  const effective3DLookupRoute = isKnownNonHomeRoute ? route : '/';
+  const isTradingBotRoute =
+    route === '/app/trading-bot' ||
+    route === '/apps/trading-bot' ||
+    route === '/app/bot' ||
+    route === '/apps/bot' ||
+    route === '/app/trade-with-rose-bot' ||
+    route === '/apps/trade-with-rose-bot' ||
+    route === '/app/auto-bot' ||
+    route === '/apps/auto-bot';
+  const effective3DLookupRoute = isKnownNonHomeRoute
+    ? isTradingBotRoute
+      ? '/app/trading-bot'
+      : route
+    : '/';
   const page3DExperience = !isOwnerRoute ? getEffectiveAssignmentForRoute(effective3DLookupRoute) : null;
   const isExperience3DActive = Boolean(page3DExperience);
 
@@ -363,12 +376,22 @@ function AppShell() {
 
     if (route.startsWith('/app/')) {
       const appSlug = route.slice(5).split('/')[0].trim();
-      return <AppLandingPage slug={appSlug} />;
+      return (
+        <AppLandingPage
+          slug={appSlug}
+          external3DStageActive={isExperience3DActive && hasUnified3DStage}
+        />
+      );
     }
 
     if (route.startsWith('/apps/')) {
       const appSlug = route.slice(6).split('/')[0].trim();
-      return <AppLandingPage slug={appSlug} />;
+      return (
+        <AppLandingPage
+          slug={appSlug}
+          external3DStageActive={isExperience3DActive && hasUnified3DStage}
+        />
+      );
     }
 
     switch (route) {

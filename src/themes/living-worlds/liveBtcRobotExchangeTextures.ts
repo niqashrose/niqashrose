@@ -326,14 +326,14 @@ export function createExchangeShadowTexture(): THREE.CanvasTexture {
  * with dynamic live tick color-flashing (green uptick / red downtick / gold execution pulse).
  */
 export function createRealTradingViewChartWall(maxAniso: number): LiveExchangeTextureHandle {
-  const { canvas, ctx, texture } = makeCanvas(1600, 900, maxAniso, false);
+  const { canvas, ctx, texture } = makeCanvas(1280, 720, maxAniso, false);
   let lastBucket = -1;
   let lastDataKey = '';
 
   const draw = (market: LiveUniverseMarketSnapshot, elapsed: number) => {
     const btc = market.coins.find((c) => c.symbol === 'BTC') || market.coins[0];
-    // Refresh ~3 times/second for smooth real-time color-changing price ticks
-    const tickBucket = Math.floor(elapsed * 3.0);
+    // Staggered live tick redraw (~1.1x/sec) for smooth color-changing ticks with zero frame stutter
+    const tickBucket = Math.floor(elapsed * 1.1);
     const dataKey = `${market.status}|${market.updatedAt || ''}|${btc?.price || 0}|${market.candles.length}`;
     if (tickBucket === lastBucket && dataKey === lastDataKey) return;
     lastBucket = tickBucket;
@@ -635,7 +635,7 @@ export function createRealMarketWatchMonitor(maxAniso: number): LiveExchangeText
   let lastDataKey = '';
 
   const draw = (market: LiveUniverseMarketSnapshot, elapsed: number) => {
-    const tickBucket = Math.floor(elapsed * 3.2);
+    const tickBucket = Math.floor((elapsed + 0.28) * 1.15);
     const dataKey = `${market.status}|${market.coins.map((c) => `${c.symbol}:${c.price}`).join(',')}`;
     if (tickBucket === lastBucket && dataKey === lastDataKey) return;
     lastBucket = tickBucket;
@@ -754,7 +754,7 @@ export function createRealOrderBookMonitor(maxAniso: number): LiveExchangeTextur
   let lastDataKey = '';
 
   const draw = (market: LiveUniverseMarketSnapshot, elapsed: number) => {
-    const tickBucket = Math.floor(elapsed * 3.5);
+    const tickBucket = Math.floor((elapsed + 0.56) * 1.18);
     const dataKey = `${market.status}|${market.bids[0]?.price || 0}|${market.asks[0]?.price || 0}|${market.bids.length}`;
     if (tickBucket === lastBucket && dataKey === lastDataKey) return;
     lastBucket = tickBucket;
@@ -862,7 +862,7 @@ export function createRealExchangeTickerStrip(maxAniso: number): LiveExchangeTex
   let lastDataKey = '';
 
   const draw = (market: LiveUniverseMarketSnapshot, elapsed: number) => {
-    const tickBucket = Math.floor(elapsed * 2.5);
+    const tickBucket = Math.floor((elapsed + 0.82) * 1.05);
     const dataKey = `${market.status}|${market.coins.map((c) => `${c.symbol}:${c.price.toFixed(2)}`).join('|')}`;
     if (tickBucket === lastBucket && dataKey === lastDataKey) return;
     lastBucket = tickBucket;

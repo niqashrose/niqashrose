@@ -69,7 +69,7 @@ export function CustomPage({ slug }: { slug: string }) {
                   <div className="absolute inset-0 bg-gradient-to-b from-[#030712]/70 to-[#030712]" />
                 </div>
               )}
-              <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8 space-y-5">
+              <div className="relative z-10 w-full px-3.5 sm:px-6 lg:px-8 space-y-5">
                 {section.subheading && (
                   <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">
                     {section.subheading}
@@ -103,7 +103,7 @@ export function CustomPage({ slug }: { slug: string }) {
         if (section.type === 'video') {
           return (
             <section key={section.id} style={bgStyle} className="twr-section-spacing border-b border-slate-800/80">
-              <div className="w-full px-1 sm:px-6 lg:px-8 space-y-6">
+              <div className="w-full px-3.5 sm:px-6 lg:px-8 space-y-6">
                 <div>
                   {section.subheading && (
                     <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">
@@ -126,7 +126,7 @@ export function CustomPage({ slug }: { slug: string }) {
         if (section.type === 'cta') {
           return (
             <section key={section.id} style={bgStyle} className="twr-section-spacing border-b border-slate-800/80">
-              <div className="w-full px-1 sm:px-6 lg:px-8">
+              <div className="w-full px-3.5 sm:px-6 lg:px-8">
                 <div className="twr-card p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                   <div className="space-y-2 max-w-2xl">
                     {section.subheading && (
@@ -156,7 +156,7 @@ export function CustomPage({ slug }: { slug: string }) {
         // 'content', 'media', or 'features'
         return (
           <section key={section.id} style={bgStyle} className="twr-section-spacing border-b border-slate-800/80">
-            <div className="w-full px-1 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="w-full px-3.5 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12 lg:items-center">
               <div className={section.mediaUrl ? 'lg:col-span-6 space-y-4' : 'lg:col-span-12 space-y-4'}>
                 {section.subheading && (
                   <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">

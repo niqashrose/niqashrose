@@ -162,12 +162,13 @@ export function LivingWorldsEngine3D({
       return;
     }
 
+    const initialMobile = forceMobileRef.current || width < 768;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, initialMobile ? 1.25 : 1.5));
     renderer.setSize(width, height, false);
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.enabled = !isSoftwareGl && !initialMobile;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -207,7 +208,6 @@ export function LivingWorldsEngine3D({
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.25, 340);
 
     // Initialize camera immediately at the current scroll position (zero jump on world swap!)
-    const initialMobile = forceMobileRef.current || width < 768;
     const initFov = sampleCameraTrack(
       initialMobile ? world.mobileCameraTrack : world.desktopCameraTrack,
       scrollProgressRef.current,
@@ -288,7 +288,7 @@ export function LivingWorldsEngine3D({
     const tick = () => {
       if (disposed) return;
       const now = performance.now();
-      const rawDt = Math.min(0.06, Math.max(0.001, (now - lastTime) / 1000));
+      const rawDt = Math.min(0.045, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const dt = reducedMotionRef.current ? 0.001 : rawDt;
       elapsed += dt;

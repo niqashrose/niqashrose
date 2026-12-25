@@ -134,7 +134,6 @@ function buildBipedalRobot(
 
     const thigh = new THREE.Mesh(thighGeo, mats.shell);
     thigh.position.y = -0.23;
-    thigh.castShadow = true;
     hipJoint.add(thigh);
 
     const kneeJoint = new THREE.Group();
@@ -146,12 +145,10 @@ function buildBipedalRobot(
 
     const shin = new THREE.Mesh(shinGeo, mats.shell);
     shin.position.y = -0.23;
-    shin.castShadow = true;
     kneeJoint.add(shin);
 
     const foot = new THREE.Mesh(footGeo, mats.joint);
     foot.position.set(0, -0.46, 0.06);
-    foot.castShadow = true;
     kneeJoint.add(foot);
 
     return { hipJoint, kneeJoint };
@@ -191,7 +188,6 @@ function buildBipedalRobot(
 
   const skull = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.25, 0.27, 0.27)), mats.shell);
   skull.position.y = 0.21;
-  skull.castShadow = true;
   head.add(skull);
 
   const headStripe = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 0.06, 0.28)), mats.accent);

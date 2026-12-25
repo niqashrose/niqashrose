@@ -54,7 +54,7 @@ export function EcosystemPillarsSection() {
   const showBusiness = config.publishSettings.showRoseAiBusiness !== false;
 
   return (
-    <div className="w-full px-1 sm:px-6 lg:px-8">
+    <div className="w-full px-3.5 sm:px-6 lg:px-8">
       <ScrollReveal>
         <div className="max-w-4xl">
           <p className="text-xs sm:text-sm font-semibold tracking-widest text-sky-300 uppercase">

@@ -331,7 +331,7 @@ export function HomepageMusicPlayer() {
 
       {canShowOnRoute && (
         <div
-          className="fixed bottom-2.5 left-2.5 sm:bottom-6 sm:left-6 z-[235]"
+          className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-[calc(0.75rem+env(safe-area-inset-left,0px))] sm:bottom-6 sm:left-6 z-[235]"
           role="region"
           aria-label="Homepage background audio toggle"
         >

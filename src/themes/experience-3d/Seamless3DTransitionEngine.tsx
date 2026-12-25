@@ -109,10 +109,12 @@ export function Seamless3DTransitionEngine({
     let viewWidth = Math.max(1, container.clientWidth || window.innerWidth);
     let viewHeight = Math.max(1, container.clientHeight || window.innerHeight);
 
+    const computeIsMobile = () => forceMobileRef.current || viewWidth < 768;
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: !isSoftwareGl && !computeIsMobile(),
         powerPreference: 'high-performance',
         alpha: false,
       });
@@ -120,8 +122,6 @@ export function Seamless3DTransitionEngine({
       onContextLostRef.current?.();
       return;
     }
-
-    const computeIsMobile = () => forceMobileRef.current || viewWidth < 768;
     const initDpr = resolveSafePixelRatio({
       devicePixelRatio: window.devicePixelRatio || 1,
       isSoftwareGl,
@@ -135,7 +135,7 @@ export function Seamless3DTransitionEngine({
     renderer.setPixelRatio(initDpr.canvasDpr);
     renderer.setSize(viewWidth, viewHeight, false);
     renderer.shadowMap.enabled = !isSoftwareGl && !computeIsMobile();
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.style.position = 'absolute';
     renderer.domElement.style.inset = '0';
     renderer.domElement.style.display = 'block';
@@ -365,7 +365,7 @@ export function Seamless3DTransitionEngine({
       if (disposed) return;
 
       const now = performance.now();
-      const rawDt = Math.min(0.06, Math.max(0.001, (now - lastTime) / 1000));
+      const rawDt = Math.min(0.045, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const dt = reducedMotionRef.current ? 0.001 : rawDt;
       elapsed += dt;

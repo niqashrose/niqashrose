@@ -30,7 +30,7 @@ export function AnimatedProFooter({ onOpenEnquiry }: { onOpenEnquiry: () => void
       className="relative border-t border-white/15 bg-black/85 backdrop-blur-xl text-slate-200"
       style={{ fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif' }}
     >
-      <div className="w-full px-3.5 sm:px-7 lg:px-10 xl:px-12 pt-10 pb-20 sm:py-16">
+      <div className="w-full px-4 sm:px-7 lg:px-10 xl:px-12 pt-10 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:py-16">
         <div className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-2 lg:grid-cols-12 lg:gap-10">
           {/* Brand Column */}
           <div className="col-span-2 lg:col-span-4 space-y-3.5 sm:space-y-4">

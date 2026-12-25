@@ -31,6 +31,7 @@ import { IPhone17VideoShowcase } from '../components/app-share/IPhone17VideoShow
 import { AnimatedDownloadCta } from '../components/app-share/AnimatedDownloadCta';
 import { AppHeroBackdropEffects } from '../components/app-share/AppHeroBackdropEffects';
 import { AppInteractiveShowcase } from '../components/app-share/AppInteractiveShowcase';
+import { RoseSignalsLuxury3DCommercial } from '../components/signals-cinematic/RoseSignalsLuxury3DCommercial';
 import { resolveAppThemePreset } from '../components/app-share/appThemeLogic';
 import {
   resolveBespokeAppStudioImage,
@@ -108,9 +109,11 @@ function SafeAppImage({
 export function AppLandingPage({
   appId,
   slug,
+  external3DStageActive = false,
 }: {
   appId?: ShowcaseAppId;
   slug?: string;
+  external3DStageActive?: boolean;
 }) {
   const { config, reducedMotion, navigate, trackAppDownloadClick } = useSite();
   const serverApkStatus = useAndroidApkStatus();
@@ -121,6 +124,7 @@ export function AppLandingPage({
   const [downloadState, setDownloadState] = useState<'idle' | 'checking' | 'error'>('idle');
   const [downloadError, setDownloadError] = useState<string>('');
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [signalsIntroDone, setSignalsIntroDone] = useState(reducedMotion);
 
   const lookupKey = slug || appId || 'signals';
 
@@ -134,6 +138,7 @@ export function AppLandingPage({
     setDownloadError('');
     setLightboxIndex(null);
     setDetailsOpen(false);
+    setSignalsIntroDone(reducedMotion);
 
     if (localApp) {
       setRemoteApp(null);
@@ -212,6 +217,9 @@ export function AppLandingPage({
   }
 
   const preset = resolveAppThemePreset(app.id || app.slug);
+  const isSignalsCinematic = app.id === 'signals';
+  const signalsIntroActive = isSignalsCinematic && !signalsIntroDone && !reducedMotion;
+  const isStage3D = external3DStageActive || isSignalsCinematic;
   const bespokeStudioImage = resolveBespokeAppStudioImage(app);
   const galleryImages = resolveRichAppGallery(app);
 
@@ -485,12 +493,47 @@ export function AppLandingPage({
     </div>
   );
 
+  const sectionGlassBg = isSignalsCinematic
+    ? 'rgba(3, 7, 6, 0.54)'
+    : external3DStageActive
+      ? 'rgba(6, 10, 19, 0.56)'
+      : preset.pageBg;
+  const sectionAltGlassBg = isSignalsCinematic
+    ? 'rgba(4, 10, 8, 0.64)'
+    : external3DStageActive
+      ? 'rgba(6, 10, 19, 0.64)'
+      : preset.surfaceAltBg;
+  const cardGlassBg = isSignalsCinematic
+    ? 'rgba(6, 13, 10, 0.78)'
+    : external3DStageActive
+      ? 'rgba(9, 14, 26, 0.78)'
+      : preset.surfaceBg;
+
   return (
     <div
       data-testid={`app-theme-${preset.variant}`}
-      style={{ backgroundColor: preset.pageBg }}
-      className="min-h-screen w-full overflow-x-clip text-[#F7F3E8]"
+      style={{ backgroundColor: isStage3D ? 'transparent' : preset.pageBg }}
+      className={`min-h-screen w-full overflow-x-clip text-[#F7F3E8] ${isSignalsCinematic ? 'relative bg-[#030607]' : ''}`}
     >
+      {isSignalsCinematic && (
+        <RoseSignalsLuxury3DCommercial
+          appTitle={app.title}
+          reducedMotion={reducedMotion}
+          introActive={signalsIntroActive}
+          onIntroComplete={() => setSignalsIntroDone(true)}
+          onSkipIntro={() => setSignalsIntroDone(true)}
+        />
+      )}
+
+      <div
+        className={
+          isSignalsCinematic
+            ? `relative z-10 transition-opacity duration-700 ease-out ${
+                signalsIntroActive ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`
+            : ''
+        }
+      >
       {/* 1. BESPOKE APP HERO (5 Distinct Architectures) */}
       <section
         style={{ borderColor: preset.borderHex }}
@@ -498,22 +541,32 @@ export function AppLandingPage({
       >
         {/* App-Specific Atmospheric Cover + Animated SVG/Motion Backdrop */}
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <SafeAppImage
-            src={bespokeStudioImage}
-            alt=""
-            fallbackLabel={app.title}
-            fallbackAppId={app.id}
-            accentHex={preset.accentPrimary}
-            className="h-full w-full object-cover opacity-20 scale-105"
-          />
+          {!isStage3D && (
+            <SafeAppImage
+              src={bespokeStudioImage}
+              alt=""
+              fallbackLabel={app.title}
+              fallbackAppId={app.id}
+              accentHex={preset.accentPrimary}
+              className="h-full w-full object-cover opacity-20 scale-105"
+            />
+          )}
           <div
             style={{
-              background: `linear-gradient(180deg, ${preset.pageBg}D9 0%, ${preset.pageBg}E6 65%, ${preset.pageBg} 100%)`,
+              background: isSignalsCinematic
+                ? 'linear-gradient(180deg, rgba(3,6,7,0.28) 0%, rgba(3,7,6,0.46) 65%, rgba(3,7,6,0.72) 100%)'
+                : external3DStageActive
+                  ? 'linear-gradient(180deg, rgba(4,7,14,0.34) 0%, rgba(4,7,14,0.48) 65%, rgba(6,10,19,0.72) 100%)'
+                  : `linear-gradient(180deg, ${preset.pageBg}D9 0%, ${preset.pageBg}E6 65%, ${preset.pageBg} 100%)`,
             }}
             className="absolute inset-0"
           />
-          <div className="absolute inset-0" style={{ background: preset.spotlightGradient }} />
-          <AppHeroBackdropEffects variant={preset.variant} reducedMotion={reducedMotion} />
+          {!isStage3D && (
+            <>
+              <div className="absolute inset-0" style={{ background: preset.spotlightGradient }} />
+              <AppHeroBackdropEffects variant={preset.variant} reducedMotion={reducedMotion} />
+            </>
+          )}
         </div>
 
         <div className="relative z-10 w-full px-4 pt-5 pb-10 sm:px-6 sm:pt-8 sm:pb-14 lg:mx-auto lg:max-w-[1200px] lg:px-8">
@@ -742,6 +795,8 @@ export function AppLandingPage({
                     canDownload={canDownloadApk}
                     onDownloadClick={handlePrimaryDownload}
                     accentColor={preset.accentPrimary}
+                    cinematic3DReveal={isSignalsCinematic}
+                    cinematic3DActive={isSignalsCinematic && !signalsIntroActive}
                   />
                 </div>
               </div>
@@ -757,13 +812,14 @@ export function AppLandingPage({
         studioImage={bespokeStudioImage}
         reducedMotion={reducedMotion}
         onExpandImage={openStudioImageInLightbox}
+        external3DStageActive={isStage3D}
       />
 
       {/* 3. COMPACT APP SPECS STRIP */}
       {specItems.length > 0 && (
         <section
           style={{
-            backgroundColor: preset.pageBg,
+            backgroundColor: sectionGlassBg,
             borderColor: preset.borderHex,
           }}
           className="w-full border-b"
@@ -798,7 +854,10 @@ export function AppLandingPage({
 
       {/* 4. CAPABILITIES + CURATED SCREENSHOT GALLERY */}
       {(app.features.length > 0 || galleryImages.length > 0) && (
-        <section style={{ backgroundColor: preset.pageBg }} className="w-full py-10 sm:py-14">
+        <section
+          style={{ backgroundColor: sectionGlassBg }}
+          className="w-full py-10 sm:py-14"
+        >
           <div className="w-full px-4 sm:px-6 lg:mx-auto lg:max-w-[1200px] lg:px-8 space-y-10 sm:space-y-12">
             {app.features.length > 0 && (
               <div className="space-y-4">
@@ -818,9 +877,13 @@ export function AppLandingPage({
                       transition={{ duration: 0.3, delay: idx * 0.04 }}
                       style={{
                         borderColor: preset.borderHex,
-                        backgroundColor: preset.surfaceBg,
+                        backgroundColor: isSignalsCinematic ? cardGlassBg : preset.surfaceBg,
                       }}
-                      className={`flex items-start gap-2.5 rounded-xl border px-4 py-3.5 text-sm ${preset.bodyTextClass}`}
+                      className={`flex items-start gap-2.5 rounded-xl border px-4 py-3.5 text-sm ${preset.bodyTextClass} ${
+                        isSignalsCinematic
+                          ? 'transition-all duration-300 hover:-translate-y-0.5 hover:border-[#34d399]/60 hover:shadow-[0_14px_34px_-14px_rgba(16,185,129,0.45)]'
+                          : ''
+                      }`}
                     >
                       <Check
                         className="mt-0.5 h-4 w-4 shrink-0"
@@ -854,9 +917,13 @@ export function AppLandingPage({
                       aria-label={`Open preview ${idx + 1}`}
                       style={{
                         borderColor: preset.borderHex,
-                        backgroundColor: preset.surfaceBg,
+                        backgroundColor: isSignalsCinematic ? cardGlassBg : preset.surfaceBg,
                       }}
-                      className="group relative w-[86vw] max-w-sm shrink-0 snap-center overflow-hidden rounded-xl border sm:w-auto sm:max-w-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      className={`group relative w-[86vw] max-w-sm shrink-0 snap-center overflow-hidden rounded-xl border sm:w-auto sm:max-w-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                        isSignalsCinematic
+                          ? 'transition-all duration-300 hover:-translate-y-1 hover:border-[#d4af37]/65 hover:shadow-[0_18px_40px_-16px_rgba(16,185,129,0.5)]'
+                          : ''
+                      }`}
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden">
                         <SafeAppImage
@@ -979,15 +1046,15 @@ export function AppLandingPage({
         previewImageUrl={previewCover}
         reducedMotion={reducedMotion}
         accentColor={preset.accentPrimary}
-        surfaceBg={preset.surfaceBg}
+        surfaceBg={cardGlassBg}
         borderHex={preset.borderHex}
       />
 
       <AppSocialSection
         socialLinks={config.socialLinks}
         reducedMotion={reducedMotion}
-        pageBg={preset.pageBg}
-        surfaceBg={preset.surfaceBg}
+        pageBg={sectionGlassBg}
+        surfaceBg={cardGlassBg}
         borderHex={preset.borderHex}
       />
 
@@ -995,7 +1062,7 @@ export function AppLandingPage({
       {otherApps.length > 0 && (
         <section
           style={{
-            backgroundColor: preset.surfaceAltBg,
+            backgroundColor: sectionAltGlassBg,
             borderColor: preset.borderHex,
           }}
           className="w-full border-t py-9 sm:py-11"
@@ -1057,6 +1124,7 @@ export function AppLandingPage({
           </div>
         </section>
       )}
+      </div>
 
       {/* Fullscreen Lightbox */}
       <AppScreenshotLightbox
