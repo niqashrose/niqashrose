@@ -256,22 +256,22 @@ export function RsiHeatmapPanel({
     <section
       id="futures-rsi-heatmap-section"
       aria-label="Real-Time Futures RSI Heatmap"
-      className="flex flex-col w-full h-[1240px] sm:h-[1300px] lg:h-[1340px] rounded-2xl border border-cyan-500/20 bg-[#0A1328]/95 overflow-visible shadow-xl shadow-blue-950/30"
+      className="flex flex-col w-full h-[560px] sm:h-[1300px] lg:h-[1340px] rounded-2xl border border-cyan-500/20 bg-[#0A1328]/95 overflow-visible shadow-xl shadow-blue-950/30"
     >
       {/* Header & Compact Icon Dropdown Controls */}
-      <div className="relative z-20 shrink-0 rounded-t-2xl border-b border-slate-800/90 px-4 py-3.5 sm:px-5 space-y-2.5 bg-[#081022]">
+      <div className="relative z-20 shrink-0 rounded-t-2xl border-b border-slate-800/90 px-3 py-2.5 sm:px-5 sm:py-3.5 space-y-2 sm:space-y-2.5 bg-[#081022]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Thermometer className="h-4 w-4 text-cyan-300" />
-              <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <Thermometer className="h-4 w-4 text-cyan-300 shrink-0" />
+              <h2 className="font-display text-base sm:text-xl font-bold text-white">
                 RSI({period}) Heatmap — Futures Live Candle Data
               </h2>
-              <span className="text-xs font-mono-tabular text-cyan-300">
+              <span className="text-[11px] sm:text-xs font-mono-tabular text-cyan-300">
                 {error ? 'DEGRADED' : 'LIVE OHLCV'} · USDT-PERP ONLY
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-400">
+            <p className="text-[11.5px] sm:text-sm text-slate-400">
               Wilder&apos;s RSI({period}) computed from live Futures candlestick closes · Click tile to open Futures chart
             </p>
           </div>
@@ -299,7 +299,7 @@ export function RsiHeatmapPanel({
               </button>
 
               {openMenu === 'timeframe' && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-40 rounded-xl border border-slate-700 bg-[#081022] p-1.5 shadow-2xl">
+                <div className="absolute left-0 sm:left-auto sm:right-0 top-full z-50 mt-2 w-40 rounded-xl border border-slate-700 bg-[#081022] p-1.5 shadow-2xl">
                   <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 mb-1">
                     Time frame
                   </div>
@@ -351,7 +351,7 @@ export function RsiHeatmapPanel({
               </button>
 
               {openMenu === 'exchange' && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-slate-700 bg-[#081022] p-1.5 shadow-2xl">
+                <div className="absolute left-0 sm:left-auto sm:right-0 top-full z-50 mt-2 w-44 rounded-xl border border-slate-700 bg-[#081022] p-1.5 shadow-2xl">
                   <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 mb-1">
                     Exchange
                   </div>
@@ -398,7 +398,7 @@ export function RsiHeatmapPanel({
               </button>
 
               {openMenu === 'settings' && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-700 bg-[#081022] p-3 shadow-2xl space-y-3">
+                <div className="fixed inset-x-3 top-24 sm:inset-auto sm:absolute sm:right-0 sm:top-full z-50 sm:mt-2 sm:w-64 rounded-xl border border-slate-700 bg-[#081022] p-3 shadow-2xl space-y-3">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1.5">
                     RSI Filter &amp; Sort
                   </div>
@@ -491,16 +491,16 @@ export function RsiHeatmapPanel({
       </div>
 
       {/* Heatmap Grid Stage (outer dimensions matched identically to Crypto Bubble window) */}
-      <div className="relative flex-1 min-h-0 overflow-y-auto rounded-b-2xl bg-[#030712]/80 p-3.5 sm:p-5">
+      <div className="relative flex-1 min-h-0 overflow-y-auto rounded-b-2xl bg-[#030712]/80 p-2.5 sm:p-5">
         {loading && !data ? (
-          <div className="flex h-full min-h-[520px] items-center justify-center">
+          <div className="flex h-full min-h-[360px] sm:min-h-[520px] items-center justify-center">
             <TradeWithRoseLoader
               size="sm"
               message={`Computing live ${timeframe.toUpperCase()} Wilder RSI(${period}) from Futures candles...`}
             />
           </div>
         ) : error && (!data || enrichedItems.length === 0) ? (
-          <div className="flex h-full min-h-[520px] flex-col items-center justify-center gap-2 p-6 text-center">
+          <div className="flex h-full min-h-[360px] sm:min-h-[520px] flex-col items-center justify-center gap-2 p-6 text-center">
             <AlertTriangle className="h-6 w-6 text-amber-400" />
             <div className="text-base font-semibold text-amber-200">
               Futures RSI Candle Stream Unavailable
@@ -508,7 +508,7 @@ export function RsiHeatmapPanel({
             <p className="max-w-md text-sm text-slate-400">{error}</p>
           </div>
         ) : enrichedItems.length === 0 ? (
-          <div className="flex h-full min-h-[520px] flex-col items-center justify-center gap-2 text-center text-sm text-slate-400">
+          <div className="flex h-full min-h-[360px] sm:min-h-[520px] flex-col items-center justify-center gap-2 text-center text-sm text-slate-400">
             <span>No Futures contracts match your current filter on {timeframe.toUpperCase()}.</span>
             <button
               type="button"
@@ -525,8 +525,8 @@ export function RsiHeatmapPanel({
           <div
             className={
               timeframe === '1h'
-                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 gap-3.5'
-                : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4 gap-2.5'
+                ? 'grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 gap-2 sm:gap-3.5'
+                : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4 gap-2 sm:gap-2.5'
             }
           >
             {enrichedItems.map((item) => {
@@ -543,29 +543,29 @@ export function RsiHeatmapPanel({
                   onClick={() => onSelectToken(item)}
                   className={`group relative flex flex-col justify-between border text-left transition-all hover:scale-[1.02] cursor-pointer ${style.card} ${
                     is1h
-                      ? 'rounded-2xl p-4 sm:p-5 min-h-[164px] sm:min-h-[184px]'
-                      : 'rounded-xl p-3.5 sm:p-4 min-h-[124px] sm:min-h-[136px]'
+                      ? 'rounded-xl sm:rounded-2xl p-3 sm:p-5 min-h-[128px] sm:min-h-[184px]'
+                      : 'rounded-xl p-2.5 sm:p-4 min-h-[116px] sm:min-h-[136px]'
                   } ${isSelected ? 'ring-2 ring-cyan-400' : ''}`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start justify-between gap-1.5 sm:gap-2">
                     <div className="min-w-0">
                       <div
                         className={`font-display font-bold text-white group-hover:text-cyan-200 truncate ${
-                          is1h ? 'text-lg sm:text-xl' : 'text-base'
+                          is1h ? 'text-base sm:text-xl' : 'text-sm sm:text-base'
                         }`}
                       >
                         {item.symbol}
                       </div>
                       <div
                         className={`font-medium text-amber-300/90 truncate ${
-                          is1h ? 'text-sm' : 'text-xs'
+                          is1h ? 'text-[11px] sm:text-sm' : 'text-[11px] sm:text-xs'
                         }`}
                       >
                         {item.exchange} PERP
                       </div>
                       <div
-                        className={`font-mono-tabular text-slate-400 mt-0.5 ${
-                          is1h ? 'text-sm' : 'text-xs'
+                        className={`font-mono-tabular text-slate-400 mt-0.5 truncate ${
+                          is1h ? 'text-xs sm:text-sm' : 'text-[11px] sm:text-xs'
                         }`}
                       >
                         {formatPrice(item.lastPrice)}
@@ -573,23 +573,23 @@ export function RsiHeatmapPanel({
                     </div>
                     <span
                       className={`shrink-0 rounded font-mono-tabular font-bold tracking-wide ${
-                        is1h ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-xs'
+                        is1h ? 'px-1.5 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs' : 'px-1.5 py-0.5 sm:px-2 text-[10px] sm:text-xs'
                       } ${style.badgeClass}`}
                     >
                       {style.badgeText}
                     </span>
                   </div>
 
-                  <div className={`${is1h ? 'mt-5' : 'mt-3'} flex items-end justify-between gap-2`}>
+                  <div className={`${is1h ? 'mt-3 sm:mt-5' : 'mt-2.5 sm:mt-3'} flex items-end justify-between gap-1.5 sm:gap-2`}>
                     <div>
                       <div
-                        className="uppercase tracking-wider text-slate-400 text-xs"
+                        className="uppercase tracking-wider text-slate-400 text-[10px] sm:text-xs"
                       >
                         RSI ({period})
                       </div>
                       <div
                         className={`font-mono-tabular font-extrabold leading-tight ${
-                          is1h ? 'text-3xl sm:text-[2rem]' : 'text-xl'
+                          is1h ? 'text-2xl sm:text-[2rem]' : 'text-lg sm:text-xl'
                         } ${style.valueText}`}
                       >
                         {item.rsi !== null ? item.rsi.toFixed(1) : 'Unavailable'}
@@ -597,7 +597,7 @@ export function RsiHeatmapPanel({
                     </div>
                     <div
                       className={`font-mono-tabular font-semibold ${
-                        is1h ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'
+                        is1h ? 'text-xs sm:text-lg' : 'text-[11px] sm:text-sm'
                       } ${up ? 'text-emerald-300' : 'text-rose-300'}`}
                     >
                       {up ? '+' : ''}

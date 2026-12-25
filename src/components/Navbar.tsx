@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CandlestickChart, ChevronDown, Home, Layers, LogIn, LogOut, Menu, Palette, UserPlus, X } from 'lucide-react';
+import { CandlestickChart, ChevronDown, Home, Layers, LogIn, LogOut, Menu, Palette, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { useOptionalThemeEngine } from '../context/ThemeProvider';
 
@@ -58,6 +58,7 @@ export function Navbar() {
     reducedMotion,
     user,
     authReady,
+    isAdmin,
     sessionId,
     openAuthModal,
     signOutAdmin,
@@ -69,6 +70,7 @@ export function Navbar() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const joinUsRef = useRef<HTMLDivElement>(null);
   const themeEngine = useOptionalThemeEngine();
+  const isOwner = Boolean(isAdmin && authReady && user && sessionId);
 
   const animOn = config.designTheme.animations.enabled && !reducedMotion;
 
@@ -147,7 +149,7 @@ export function Navbar() {
         }}
       />
 
-      <div className="flex flex-1 w-full items-center justify-between gap-1.5 sm:gap-2 xl:gap-5 px-2 py-1.5 sm:px-3 md:py-0 lg:px-6">
+      <div className="flex flex-1 w-full items-center justify-between gap-1 sm:gap-2 xl:gap-5 px-1.5 py-1.5 sm:px-3 md:py-0 lg:px-6">
         {/* Zone 1: Glowing Stylized Rose Logo + Chunky 3D Brand Title */}
         <button
           type="button"
@@ -274,7 +276,31 @@ export function Navbar() {
                     >
                       <div className="text-base font-bold text-white">Academy App</div>
                       <div className="text-xs text-violet-300/90">
-                        Deep Navy · Market structure & FVG courses
+                        Deep Navy · Market structure &amp; FVG courses
+                      </div>
+                    </button>
+                  )}
+                  {config.publishSettings.showRoseAiStudio !== false && (
+                    <button
+                      type="button"
+                      onClick={() => go('/apps/rose-ai-studio')}
+                      className="block w-full rounded-xl px-3.5 py-2.5 text-left transition-colors hover:bg-rose-500/20 cursor-pointer"
+                    >
+                      <div className="text-base font-bold text-white">Rose AI Studio</div>
+                      <div className="text-xs text-rose-300/90">
+                        Rose Magenta · AI video, voice &amp; model creation
+                      </div>
+                    </button>
+                  )}
+                  {config.publishSettings.showRoseAiBusiness !== false && (
+                    <button
+                      type="button"
+                      onClick={() => go('/apps/rose-ai-business')}
+                      className="block w-full rounded-xl px-3.5 py-2.5 text-left transition-colors hover:bg-emerald-500/20 cursor-pointer"
+                    >
+                      <div className="text-base font-bold text-white">Rose AI Business Manager</div>
+                      <div className="text-xs text-emerald-300/90">
+                        Emerald Teal · Omnichannel AI inbox &amp; analytics
                       </div>
                     </button>
                   )}
@@ -337,9 +363,28 @@ export function Navbar() {
           )}
         </nav>
 
-        {/* Zone 3: Admin-Only Theme Studio Button + Signed-In Profile Avatar Dropdown or Join Us */}
+        {/* Zone 3: Owner-Only Panel & Theme Control + Signed-In Profile Avatar Dropdown or Join Us */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {themeEngine && themeEngine.isAdmin && (
+          {isOwner && (
+            <button
+              type="button"
+              data-testid="owner-panel-trigger"
+              onClick={() => {
+                setAppsOpen(false);
+                setJoinUsOpen(false);
+                go('/owner-admin');
+              }}
+              aria-label="Open Owner Panel"
+              title="Owner Panel — Full Website Management"
+              className="group relative inline-flex h-7 w-7 sm:h-9 sm:w-9 xl:w-auto xl:px-3 items-center justify-center gap-1.5 rounded-full border border-amber-400/55 bg-gradient-to-br from-amber-500/20 via-[#0d1836]/95 to-amber-900/30 text-amber-200 shadow-[0_0_18px_-5px_rgba(250,204,21,0.55),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-300" aria-hidden="true" />
+              <span className="hidden xl:inline text-[12px] font-bold tracking-wide whitespace-nowrap">
+                Owner Panel
+              </span>
+            </button>
+          )}
+          {isOwner && themeEngine && (
             <button
               type="button"
               data-testid="theme-studio-trigger"
@@ -348,8 +393,8 @@ export function Navbar() {
                 setJoinUsOpen(false);
                 themeEngine.openStudio('themes');
               }}
-              aria-label="Open Theme Studio"
-              title="Theme Studio — Customize Global Theme"
+              aria-label="Open Owner Theme Control"
+              title="Owner Theme Control — Publish Global Website Theme"
               className="group relative inline-flex h-7 w-7 sm:h-9 sm:w-9 xl:w-auto xl:px-3 items-center justify-center gap-1.5 rounded-full border border-cyan-400/45 bg-gradient-to-br from-[#0e2046]/90 via-[#0b1633]/95 to-[#1a1040]/90 text-cyan-200 shadow-[0_0_18px_-5px_rgba(34,211,238,0.55),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-300 hover:text-white hover:shadow-[0_0_24px_-3px_rgba(34,211,238,0.85)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             >
               <Palette
@@ -413,7 +458,30 @@ export function Navbar() {
                       </span>
                     </div>
 
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => go('/owner-admin')}
+                          className="flex items-center gap-2.5 w-full rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-100 hover:bg-amber-500/25 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+                          <span>Owner Panel</span>
+                        </button>
+                      )}
+                      {isOwner && themeEngine && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppsOpen(false);
+                            themeEngine.openStudio('themes');
+                          }}
+                          className="flex items-center gap-2.5 w-full rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-500/25 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Palette className="h-3.5 w-3.5 text-cyan-300" />
+                          <span>Owner Theme Control</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -529,6 +597,12 @@ export function Navbar() {
                 { id: 'apps-signals', label: 'Signals App', to: '/apps/signals' },
                 { id: 'apps-bot', label: 'Trading Bot', to: '/apps/trading-bot' },
                 { id: 'apps-academy', label: 'Academy App', to: '/apps/academy' },
+                ...(config.publishSettings.showRoseAiStudio !== false
+                  ? [{ id: 'apps-rose-ai-studio', label: 'Rose AI Studio', to: '/apps/rose-ai-studio' }]
+                  : []),
+                ...(config.publishSettings.showRoseAiBusiness !== false
+                  ? [{ id: 'apps-rose-ai-business', label: 'Rose AI Business Manager', to: '/apps/rose-ai-business' }]
+                  : []),
                 ...publishedCustomPages.map((p) => ({
                   id: `custom-${p.id}`,
                   label: p.title,
@@ -566,9 +640,21 @@ export function Navbar() {
               })}
 
               <div className="mt-2 border-t border-slate-800 pt-2.5 flex flex-col gap-2">
-                {themeEngine && (
+                {isOwner && (
                   <button
                     type="button"
+                    data-testid="mobile-owner-panel-trigger"
+                    onClick={() => go('/owner-admin')}
+                    className="flex items-center justify-center gap-2 w-full rounded-xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-amber-600/15 to-amber-500/20 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-100 hover:border-amber-300 hover:text-white cursor-pointer"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-amber-300" />
+                    <span>Owner Panel</span>
+                  </button>
+                )}
+                {isOwner && themeEngine && (
+                  <button
+                    type="button"
+                    data-testid="mobile-theme-studio-trigger"
                     onClick={() => {
                       setMobileOpen(false);
                       themeEngine.openStudio('themes');
@@ -576,7 +662,7 @@ export function Navbar() {
                     className="flex items-center justify-center gap-2 w-full rounded-xl border border-cyan-400/45 bg-gradient-to-r from-blue-600/25 via-cyan-500/20 to-violet-600/25 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-cyan-100 hover:border-cyan-300 hover:text-white cursor-pointer"
                   >
                     <Palette className="h-4 w-4 text-cyan-300" />
-                    <span>Theme Studio (5 Themes &amp; Customizer)</span>
+                    <span>Owner Theme Control</span>
                   </button>
                 )}
                 {authReady && user && sessionId ? (

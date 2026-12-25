@@ -283,23 +283,23 @@ export const THEME_DEFINITIONS: Record<ThemeId, ThemeDefinition> = {
     defaultOverlayOpacity: 44,
     tokens: {
       primary: '#D4AF37',
-      secondary: '#B45309',
-      accent: '#FACC15',
-      background: '#070604',
+      secondary: '#EAB308',
+      accent: '#FDE047',
+      background: '#060503',
       cardBackground: '#120F0A',
-      surfaceElevated: '#1C170F',
-      text: '#FAF5E8',
-      textMuted: '#D6C59E',
+      surfaceElevated: '#1D170D',
+      text: '#FEF3C7',
+      textMuted: '#E2D39E',
       heading: '#FDE68A',
       button: '#D4AF37',
-      buttonText: '#0B0905',
-      border: '#B8912E',
-      hover: '#FDE047',
+      buttonText: '#080603',
+      border: '#C29B38',
+      hover: '#FEF08A',
       gradientFrom: '#F59E0B',
       gradientTo: '#FDE68A',
-      navBackground: 'rgba(10, 8, 5, 0.94)',
-      footerBackground: '#050402',
-      glowColor: 'rgba(212, 175, 55, 0.5)',
+      navBackground: 'rgba(10, 8, 4, 0.95)',
+      footerBackground: '#040302',
+      glowColor: 'rgba(212, 175, 55, 0.58)',
     },
     highlights: [
       'Velvet obsidian black & brushed 24K gold gradients',
@@ -980,27 +980,64 @@ export function getAvailableThemeDefinitions(
   });
 }
 
+export function buildGlobalPublishedThemePreferences(
+  catalog: OwnerThemeCatalog,
+  userId = 'guest',
+): UserThemePreferences {
+  const fallbackId: ThemeId =
+    isValidThemeId(catalog.defaultThemeId) && catalog.enabledThemes[catalog.defaultThemeId] !== false
+      ? catalog.defaultThemeId
+      : 'original';
+  const fallbackDefaults = buildThemeDefaultsForId(fallbackId);
+  const override = catalog.themeOverrides[fallbackId];
+
+  return {
+    userId: userId || 'guest',
+    activeThemeId: fallbackId,
+    font: {
+      ...fallbackDefaults.font,
+      headingFont: override?.headingFont || fallbackDefaults.font.headingFont,
+      bodyFont: override?.bodyFont || fallbackDefaults.font.bodyFont,
+    },
+    background: {
+      ...fallbackDefaults.background,
+      previewImage: undefined,
+      imageUrl: override?.previewImage || fallbackDefaults.background.imageUrl,
+      fallbackImageUrl: override?.previewImage || fallbackDefaults.background.fallbackImageUrl,
+      videoUrl: override?.videoUrl || fallbackDefaults.background.videoUrl,
+    } as BackgroundPreferences,
+    colors: {
+      ...fallbackDefaults.colors,
+      useCustomColors: false,
+      primary: override?.primary || fallbackDefaults.colors.primary,
+      secondary: override?.secondary || fallbackDefaults.colors.secondary,
+      accent: override?.accent || fallbackDefaults.colors.accent,
+      background: override?.background || fallbackDefaults.colors.background,
+      cardBackground: override?.cardBackground || fallbackDefaults.colors.cardBackground,
+    },
+    animations: {
+      ...fallbackDefaults.animations,
+      intensity:
+        override?.animationIntensity ||
+        catalog.globalAnimationIntensity ||
+        fallbackDefaults.animations.intensity,
+    },
+    buttonStyle: override?.buttonStyle || fallbackDefaults.buttonStyle,
+    cardStyle: override?.cardStyle || fallbackDefaults.cardStyle,
+    updatedAt: catalog.updatedAt || new Date().toISOString(),
+  };
+}
+
 export function resolveEffectiveThemePreferences(
   prefs: UserThemePreferences,
   catalog: OwnerThemeCatalog,
   isAdmin = false,
 ): UserThemePreferences {
-  const themeAllowed = isAdmin || catalog.enabledThemes[prefs.activeThemeId] !== false;
-  if (themeAllowed) {
-    return prefs;
+  // Normal members and guests are strictly locked to the Owner's published global theme catalog default
+  if (!isAdmin) {
+    return buildGlobalPublishedThemePreferences(catalog, prefs.userId);
   }
-  const fallbackId: ThemeId =
-    catalog.enabledThemes[catalog.defaultThemeId] !== false ? catalog.defaultThemeId : 'original';
-  const fallbackDefaults = buildThemeDefaultsForId(fallbackId);
-  return {
-    ...prefs,
-    activeThemeId: fallbackId,
-    font: fallbackDefaults.font,
-    background: fallbackDefaults.background,
-    colors: prefs.colors.useCustomColors ? prefs.colors : fallbackDefaults.colors,
-    buttonStyle: fallbackDefaults.buttonStyle,
-    cardStyle: fallbackDefaults.cardStyle,
-  };
+  return prefs;
 }
 
 function buildFontStack(font: FontFamilyName): string {

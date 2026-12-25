@@ -9,11 +9,11 @@ export function Footer() {
 
   return (
     <footer className="relative overflow-hidden border-t border-cyan-500/20 bg-[#010309]">
-      <CinematicSectionBackdrop variant="footer" />
+      <CinematicSectionBackdrop variant="footer" homeSectionVideo={null} />
 
-      <div className="relative z-10 w-full px-2 py-8 sm:px-3 sm:py-10 lg:px-8 lg:py-14">
+      <div className="relative z-10 w-full px-1 py-5 sm:px-3 sm:py-10 lg:px-8 lg:py-14">
         <ScrollReveal>
-          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12">
+          <div className="grid gap-5 sm:gap-10 md:grid-cols-2 lg:grid-cols-12">
             {/* Brand Column */}
             <div className="space-y-4 lg:col-span-4">
               <div className="flex items-center gap-2.5">
@@ -90,6 +90,24 @@ export function Footer() {
                     className="hover:text-cyan-300 transition-colors cursor-pointer"
                   >
                     Academy App
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/apps/rose-ai-studio')}
+                    className="hover:text-rose-300 transition-colors cursor-pointer"
+                  >
+                    Rose AI Studio
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/apps/rose-ai-business')}
+                    className="hover:text-emerald-300 transition-colors cursor-pointer"
+                  >
+                    Rose AI Business Manager
                   </button>
                 </li>
                 <li>

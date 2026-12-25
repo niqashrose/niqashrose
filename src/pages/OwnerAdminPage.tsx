@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   Bell,
   Brain,
   CandlestickChart,
   CheckCircle2,
+  Clock,
+  DollarSign,
   Download,
   Eye,
   FileText,
@@ -15,6 +18,7 @@ import {
   Layers,
   Layout,
   LayoutDashboard,
+  Lock,
   LogOut,
   Menu,
   MessageCircle,
@@ -27,10 +31,14 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Unlock,
+  Users,
   Video,
+  Wallet,
   X,
 } from 'lucide-react';
 import { mergeSiteConfig, useSite } from '../context/SiteContext';
+import { useOptionalWebsiteTheme } from '../context/WebsiteThemeContext';
 import type {
   AnalyticsDay,
   AppDownloadStat,
@@ -61,10 +69,22 @@ import {
 } from './owner-admin/ContentModules';
 import { TradeWithRoseLoader } from '../components/TradeWithRoseLoader';
 import { OwnerThemeDashboard } from '../components/theme/OwnerThemeDashboard';
+import { MembersAccessModule } from './owner-admin/MembersAccessModule';
+import { PaymentsTrc20Module } from './owner-admin/PaymentsTrc20Module';
+import { SecurityPermissionsModule } from './owner-admin/SecurityPermissionsModule';
+import { WebsiteThemesModule } from './owner-admin/WebsiteThemesModule';
+import { Experience3DManagerModule } from './owner-admin/Experience3DManagerModule';
+import { getStoredSessionId } from '../lib/sessionAuth';
+import type { OwnerOverviewStats } from '../types/ownerPanel';
 
 type OwnerModuleId =
   | 'dashboard'
+  | 'website-themes'
+  | 'experience-3d-manager'
+  | 'members'
+  | 'payments'
   | 'theme-engine'
+  | 'security'
   | 'hero-videos'
   | 'background-music'
   | 'website-background'
@@ -87,12 +107,17 @@ type OwnerModuleId =
 
 const NAV_ITEMS: Array<{ id: OwnerModuleId; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
-  { id: 'theme-engine', label: 'Dynamic Theme Engine', icon: Palette },
+  { id: 'website-themes', label: 'Website Settings → Website Themes', icon: Sparkles },
+  { id: 'experience-3d-manager', label: 'Website Settings → 3D Experience Manager', icon: Layers },
+  { id: 'members', label: 'Members & Manual Unlock', icon: Users },
+  { id: 'payments', label: 'Binance TRC20 & Plans', icon: Wallet },
+  { id: 'theme-engine', label: 'Owner Theme Control', icon: Palette },
+  { id: 'security', label: 'Permissions & Security', icon: ShieldCheck },
   { id: 'hero-videos', label: '3D Hero Videos', icon: Sparkles },
   { id: 'background-music', label: 'Background Music', icon: Music },
   { id: 'website-background', label: 'Website Background', icon: Layers },
   { id: 'whatsapp-support', label: 'WhatsApp Support', icon: MessageCircle },
-  { id: 'data-view', label: 'DATA VIEW Access', icon: CandlestickChart },
+  { id: 'data-view', label: 'DATA VIEW Terminal', icon: CandlestickChart },
   { id: 'design', label: 'Visual Design Editor', icon: Palette },
   { id: 'apps', label: 'Apps & APK Manager', icon: Smartphone },
   { id: 'pages', label: 'Visual Page Builder', icon: Layout },
@@ -126,7 +151,20 @@ export function OwnerAdminPage() {
     navigate,
   } = useSite();
 
-  const [activeModule, setActiveModule] = useState<OwnerModuleId>('dashboard');
+  const websiteTheme = useOptionalWebsiteTheme();
+  const isAnimatedPro = websiteTheme?.effectiveThemeId === 'animated-pro-view';
+  const [activeModule, setActiveModule] = useState<OwnerModuleId>(() => {
+    try {
+      const requested = window.sessionStorage.getItem('twr_owner_open_module');
+      if (requested === 'experience-3d-manager') {
+        window.sessionStorage.removeItem('twr_owner_open_module');
+        return 'experience-3d-manager';
+      }
+    } catch {
+      // ignore storage unavailability
+    }
+    return 'dashboard';
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [draft, setDraft] = useState<SiteConfig>(draftConfig || config);
   const [saving, setSaving] = useState(false);
@@ -140,6 +178,7 @@ export function OwnerAdminPage() {
   const [messages, setMessages] = useState<ContactMessageItem[]>([]);
   const [analyticsDays, setAnalyticsDays] = useState<AnalyticsDay[]>([]);
   const [downloadStats, setDownloadStats] = useState<AppDownloadStat[]>([]);
+  const [ownerStats, setOwnerStats] = useState<OwnerOverviewStats | null>(null);
 
   useEffect(() => {
     setDraft(draftConfig || config);
@@ -149,26 +188,40 @@ export function OwnerAdminPage() {
     if (!authReady || !isAdmin || !user) return;
     try {
       const token = await user.getIdToken();
-      const resp = await fetch('/api/cms/admin', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!resp.ok) return;
-      const data = (await resp.json()) as {
-        mediaAssets?: MediaAssetItem[];
-        revisions?: RevisionItem[];
-        auditLogs?: AuditLogItem[];
-        contactMessages?: ContactMessageItem[];
-        analytics?: AnalyticsDay[];
-        appDownloadStats?: AppDownloadStat[];
-      };
-      setMediaAssets(Array.isArray(data.mediaAssets) ? data.mediaAssets : []);
-      setRevisions(Array.isArray(data.revisions) ? data.revisions : []);
-      setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
-      setMessages(Array.isArray(data.contactMessages) ? data.contactMessages : []);
-      const analyticsList = Array.isArray(data.analytics) ? [...data.analytics] : [];
-      analyticsList.sort((a, b) => (a.dateKey < b.dateKey ? 1 : -1));
-      setAnalyticsDays(analyticsList);
-      setDownloadStats(Array.isArray(data.appDownloadStats) ? data.appDownloadStats : []);
+      const sid = getStoredSessionId(user.uid);
+      const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+      if (sid) headers['X-Session-Id'] = sid;
+
+      const [cmsResp, overviewResp] = await Promise.all([
+        fetch('/api/cms/admin', { headers }),
+        fetch('/api/owner/overview', { headers }),
+      ]);
+
+      if (cmsResp.ok) {
+        const data = (await cmsResp.json()) as {
+          mediaAssets?: MediaAssetItem[];
+          revisions?: RevisionItem[];
+          auditLogs?: AuditLogItem[];
+          contactMessages?: ContactMessageItem[];
+          analytics?: AnalyticsDay[];
+          appDownloadStats?: AppDownloadStat[];
+        };
+        setMediaAssets(Array.isArray(data.mediaAssets) ? data.mediaAssets : []);
+        setRevisions(Array.isArray(data.revisions) ? data.revisions : []);
+        setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
+        setMessages(Array.isArray(data.contactMessages) ? data.contactMessages : []);
+        const analyticsList = Array.isArray(data.analytics) ? [...data.analytics] : [];
+        analyticsList.sort((a, b) => (a.dateKey < b.dateKey ? 1 : -1));
+        setAnalyticsDays(analyticsList);
+        setDownloadStats(Array.isArray(data.appDownloadStats) ? data.appDownloadStats : []);
+      }
+
+      if (overviewResp.ok) {
+        const ovJson = (await overviewResp.json()) as { ok?: boolean; stats?: OwnerOverviewStats };
+        if (ovJson.ok && ovJson.stats) {
+          setOwnerStats(ovJson.stats);
+        }
+      }
     } catch {
       // keep existing state on transient network errors
     }
@@ -267,9 +320,9 @@ export function OwnerAdminPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600/20 text-cyan-300">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">Trade With Rose · Owner Admin</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">Trade With Rose · Owner Panel</h1>
           <p className="text-base text-slate-300 leading-relaxed">
-            Sign in with your verified administrator Google account to manage website design, apps, APK builds, pages, and analytics.
+            Sign in with one of the two authorized Owner Gmail accounts to manage members, Binance TRC20 payments, Deep Data / Data View locks, global themes, and website content.
           </p>
           <button
             type="button"
@@ -313,9 +366,17 @@ export function OwnerAdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-100">
+    <div
+      className={`min-h-screen ${isAnimatedPro ? 'bg-transparent text-white' : 'bg-[#030712] text-slate-100'}`}
+    >
       {/* Top Owner Action Bar */}
-      <div className="sticky top-0 z-40 border-b border-slate-800 bg-[#050B18]/95 backdrop-blur-md px-4 py-3 sm:px-6">
+      <div
+        className={`sticky top-0 z-40 px-4 py-3 sm:px-6 backdrop-blur-2xl ${
+          isAnimatedPro
+            ? 'border-b border-white/15 bg-black/75 shadow-[0_12px_40px_-14px_rgba(0,0,0,0.9)]'
+            : 'border-b border-slate-800 bg-[#050B18]/95'
+        }`}
+      >
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -410,10 +471,17 @@ export function OwnerAdminPage() {
       )}
 
       <div className="w-full px-3 py-6 sm:px-6 lg:px-8 flex gap-6 items-start">
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/65 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+            aria-hidden="true"
+          />
+        )}
         {/* Sidebar Navigation */}
         <aside
           className={`${
-            sidebarOpen ? 'block fixed inset-y-14 left-0 z-40 w-68 bg-[#050B18] p-4 border-r border-slate-800 overflow-y-auto' : 'hidden'
+            sidebarOpen ? 'block fixed inset-y-14 left-0 z-40 w-72 bg-[#050B18] p-4 border-r border-slate-800 overflow-y-auto shadow-2xl' : 'hidden'
           } lg:block lg:w-68 shrink-0 rounded-2xl lg:border lg:border-slate-800 lg:bg-[#050B18] p-3 space-y-1`}
         >
           {NAV_ITEMS.map((item) => {
@@ -427,13 +495,27 @@ export function OwnerAdminPage() {
                   setActiveModule(item.id);
                   setSidebarOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all cursor-pointer ${
                   active
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                    ? isAnimatedPro
+                      ? 'bg-[#FFDE1A] text-black shadow-[0_8px_22px_-8px_rgba(255,222,26,0.75)]'
+                      : 'bg-blue-600 text-white'
+                    : isAnimatedPro
+                      ? 'text-slate-200 hover:bg-white/8 hover:text-[#FFDE1A]'
+                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-cyan-300'}`} />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active
+                      ? isAnimatedPro
+                        ? 'text-black'
+                        : 'text-white'
+                      : isAnimatedPro
+                        ? 'text-[#FFDE1A]'
+                        : 'text-cyan-300'
+                  }`}
+                />
                 <span className="truncate">{item.label}</span>
               </button>
             );
@@ -449,11 +531,104 @@ export function OwnerAdminPage() {
                   Owner Control Dashboard
                 </h1>
                 <p className="mt-1 text-base text-slate-300">
-                  Real-time overview of website traffic, app download clicks, published APK builds, custom pages, and recent changes.
+                  Central Owner command center for members, $150 Deep Data &amp; Data View locks, Binance USDT TRC20 payments, themes, and full CMS management.
                 </p>
               </div>
 
-              {/* KPI Row */}
+              {ownerStats && !ownerStats.trc20Configured && (
+                <div className="rounded-2xl border border-amber-500/45 bg-amber-500/10 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 text-sm text-amber-100">
+                    <AlertTriangle className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Action Needed:</strong> Configure your Binance USDT (TRC20) wallet address so members can submit $150 payment TXIDs.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('payments')}
+                    className="rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"
+                  >
+                    Set TRC20 Wallet →
+                  </button>
+                </div>
+              )}
+
+              {/* Premium & Membership KPI Row */}
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveModule('members')}
+                  className="rounded-2xl border border-slate-800 bg-[#0A1328] hover:border-cyan-400/50 p-5 space-y-1 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-sm text-slate-400">
+                    <span>Registered Members</span>
+                    <Users className="h-4 w-4 text-cyan-300" />
+                  </div>
+                  <div className="font-mono-tabular text-3xl font-bold text-white">
+                    {(ownerStats?.totalMembers ?? 0).toLocaleString()}
+                  </div>
+                  <div className="text-xs text-cyan-300">
+                    {ownerStats?.activeMembers ?? 0} Active · {ownerStats?.lockedMembers ?? 0} Locked
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModule('payments')}
+                  className="rounded-2xl border border-slate-800 bg-[#0A1328] hover:border-amber-400/50 p-5 space-y-1 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-sm text-slate-400">
+                    <span>Pending TRC20 TXIDs</span>
+                    <Clock className="h-4 w-4 text-amber-300" />
+                  </div>
+                  <div className="font-mono-tabular text-3xl font-bold text-amber-200">
+                    {(ownerStats?.pendingPaymentsCount ?? 0).toLocaleString()}
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    {ownerStats?.approvedPaymentsCount ?? 0} Approved · {ownerStats?.rejectedPaymentsCount ?? 0} Rejected
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModule('payments')}
+                  className="rounded-2xl border border-slate-800 bg-[#0A1328] hover:border-emerald-400/50 p-5 space-y-1 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-sm text-slate-400">
+                    <span>Approved Revenue</span>
+                    <DollarSign className="h-4 w-4 text-emerald-300" />
+                  </div>
+                  <div className="font-mono-tabular text-3xl font-bold text-emerald-300">
+                    ${(ownerStats?.approvedRevenueUsd ?? 0).toLocaleString()}
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    Premium Price: ${ownerStats?.premiumPriceUsd ?? 150} USDT
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModule('members')}
+                  className="rounded-2xl border border-slate-800 bg-[#0A1328] hover:border-cyan-400/50 p-5 space-y-1 text-left transition cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-sm text-slate-400">
+                    <span>Unlocked Entitlements</span>
+                    {ownerStats?.deepDataLockedByDefault && ownerStats?.dataViewLockedByDefault ? (
+                      <Lock className="h-4 w-4 text-amber-300" />
+                    ) : (
+                      <Unlock className="h-4 w-4 text-emerald-300" />
+                    )}
+                  </div>
+                  <div className="font-mono-tabular text-xl font-bold text-white pt-1">
+                    Deep Data: {ownerStats?.deepDataUnlockedCount ?? 0} · Data View: {ownerStats?.dataViewUnlockedCount ?? 0}
+                  </div>
+                  <div className="text-xs text-cyan-300">
+                    {ownerStats?.activeSessionsCount ?? 0} Active Sessions
+                  </div>
+                </button>
+              </div>
+
+              {/* Site Traffic & CMS KPI Row */}
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-2xl border border-slate-800 bg-[#0A1328] p-5 space-y-1">
                   <div className="text-sm text-slate-400">Total Website Page Views</div>
@@ -487,7 +662,7 @@ export function OwnerAdminPage() {
                 </div>
 
                 <div className="rounded-2xl border border-slate-800 bg-[#0A1328] p-5 space-y-1">
-                  <div className="text-sm text-slate-400">Publish & Draft Status</div>
+                  <div className="text-sm text-slate-400">Publish &amp; Draft Status</div>
                   <div className="font-display text-2xl sm:text-3xl font-bold text-emerald-300">
                     {config.publishSettings.sitePublished ? 'Live & Active' : 'Maintenance'}
                   </div>
@@ -537,6 +712,22 @@ export function OwnerAdminPage() {
                         apkUrl: config.academy.androidApkUrl,
                         comingSoon: config.academy.comingSoon,
                         route: '/apps/academy',
+                      },
+                      {
+                        id: 'rose-ai-studio' as const,
+                        name: config.roseAiStudio.title,
+                        version: config.roseAiStudio.version,
+                        apkUrl: config.roseAiStudio.androidApkUrl,
+                        comingSoon: config.roseAiStudio.comingSoon,
+                        route: '/apps/rose-ai-studio',
+                      },
+                      {
+                        id: 'rose-ai-business' as const,
+                        name: config.roseAiBusiness.title,
+                        version: config.roseAiBusiness.version,
+                        apkUrl: config.roseAiBusiness.androidApkUrl,
+                        comingSoon: config.roseAiBusiness.comingSoon,
+                        route: '/apps/rose-ai-business',
                       },
                     ].map((app) => {
                       const clicks = downloadStats.find((s) => s.appId === app.id)?.clicks || 0;
@@ -619,10 +810,53 @@ export function OwnerAdminPage() {
             </div>
           )}
 
+          {activeModule === 'website-themes' && (
+            <WebsiteThemesModule
+              user={user}
+              onNotify={notify}
+              onError={setErrorMsg}
+              onOpen3DExperienceManager={() => setActiveModule('experience-3d-manager')}
+            />
+          )}
+
+          {activeModule === 'experience-3d-manager' && (
+            <Experience3DManagerModule
+              user={user}
+              onNotify={notify}
+              onError={setErrorMsg}
+            />
+          )}
+
+          {activeModule === 'members' && (
+            <MembersAccessModule
+              user={user}
+              onNotify={notify}
+              onError={setErrorMsg}
+              onStatsRefresh={() => void loadAdminState()}
+            />
+          )}
+
+          {activeModule === 'payments' && (
+            <PaymentsTrc20Module
+              user={user}
+              onNotify={notify}
+              onError={setErrorMsg}
+              onStatsRefresh={() => void loadAdminState()}
+            />
+          )}
+
           {activeModule === 'theme-engine' && (
             <div className="rounded-2xl border border-slate-800 bg-[#0A1328] p-5 sm:p-6">
               <OwnerThemeDashboard />
             </div>
+          )}
+
+          {activeModule === 'security' && (
+            <SecurityPermissionsModule
+              user={user}
+              onNotify={notify}
+              onError={setErrorMsg}
+            />
           )}
 
           {activeModule === 'hero-videos' && (

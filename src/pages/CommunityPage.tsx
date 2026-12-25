@@ -9,18 +9,18 @@ export function CommunityPage() {
   return (
     <div className="relative overflow-hidden">
       <CinematicSectionBackdrop variant="social" />
-      <div className="relative z-10 w-full px-3 py-12 sm:px-6 lg:px-8 sm:py-16 space-y-14">
+      <div className="relative z-10 w-full px-1 py-6 sm:px-6 lg:px-8 sm:py-16 space-y-6 sm:space-y-14">
         <ScrollReveal>
-          <div className="max-w-5xl space-y-3">
-            <p className="text-sm font-semibold tracking-widest text-sky-300 uppercase">
+          <div className="max-w-5xl space-y-2 sm:space-y-3">
+            <p className="text-xs sm:text-sm font-semibold tracking-widest text-sky-300 uppercase">
               Global Social Media Hub
             </p>
-            <h1 className="font-display text-4xl font-bold sm:text-5xl lg:text-[3.25rem]">
+            <h1 className="font-display text-3xl font-bold sm:text-5xl lg:text-[3.25rem]">
               <span className="twr-text-gradient">
                 Connect Across Our Verified International Channels
               </span>
             </h1>
-            <p className="text-base leading-relaxed text-slate-300 sm:text-lg">
+            <p className="text-sm leading-relaxed text-slate-300 sm:text-lg">
               {config.about.communitySummary} Only verified administrator-configured links open official destinations to protect visitors from impersonation channels.
             </p>
           </div>
@@ -30,7 +30,7 @@ export function CommunityPage() {
 
         {/* Announcements Feed */}
         <ScrollReveal delay={0.1}>
-          <div className="rounded-2xl border border-cyan-500/25 bg-[#071129]/85 p-6 sm:p-8 space-y-5">
+          <div className="rounded-xl sm:rounded-2xl border border-cyan-500/25 bg-[#071129]/85 p-3.5 sm:p-8 space-y-3.5 sm:space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Bell className="h-5 w-5 text-sky-300" />

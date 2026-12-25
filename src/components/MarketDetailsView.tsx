@@ -149,24 +149,24 @@ export function MarketDetailsView({
   }, [interval, selectedMarket, chartEngine, showWatermarkLogo, indicators]);
 
   return (
-    <div className="dm-coinglass-theme space-y-8 rounded-2xl p-2 sm:p-4">
+    <div className="dm-coinglass-theme space-y-5 sm:space-y-8 rounded-2xl p-2 sm:p-4">
       {/* Header Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
-        <div className="space-y-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4 sm:pb-6">
+        <div className="space-y-1.5 sm:space-y-2.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to All Live Markets</span>
           </button>
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="font-display text-4xl sm:text-5xl font-bold text-white">
+          <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
+            <h1 className="font-display text-2xl sm:text-5xl font-bold text-white">
               {baseSymbol} Market Details
             </h1>
             {selectedMarket && (
-              <span className="text-sm font-mono-tabular text-amber-300">
+              <span className="text-xs sm:text-sm font-mono-tabular text-amber-300">
                 Viewing {selectedMarket.exchange} · {selectedMarket.contractType} · {selectedMarket.pair}
               </span>
             )}
@@ -174,12 +174,12 @@ export function MarketDetailsView({
         </div>
 
         {selectedMarket && (
-          <div className="flex flex-wrap items-center gap-6 rounded-xl border border-slate-800 bg-[#0A1328] px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-4 sm:gap-6 rounded-xl border border-slate-800 bg-[#0A1328] px-3.5 py-2.5 sm:px-5 sm:py-3.5">
             <div>
-              <div className="text-xs sm:text-sm text-slate-400">
+              <div className="text-[11px] sm:text-sm text-slate-400">
                 {selectedMarket.exchange} {selectedMarket.contractType} Price
               </div>
-              <div className="font-mono-tabular text-2xl sm:text-3xl font-bold text-white">
+              <div className="font-mono-tabular text-xl sm:text-3xl font-bold text-white">
                 {formatPrice(selectedMarket.lastPrice)}
               </div>
             </div>
@@ -213,16 +213,16 @@ export function MarketDetailsView({
 
       {/* 24h Selected Contract Stats Grid */}
       {selectedMarket && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="rounded-xl border border-slate-800 bg-[#0A1328] p-4">
-            <div className="text-xs sm:text-sm text-slate-400">24h High</div>
-            <div className="mt-1 font-mono-tabular text-base sm:text-lg font-semibold text-emerald-300">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+          <div className="rounded-xl border border-slate-800 bg-[#0A1328] p-3 sm:p-4">
+            <div className="text-[11px] sm:text-sm text-slate-400">24h High</div>
+            <div className="mt-1 font-mono-tabular text-sm sm:text-lg font-semibold text-emerald-300">
               {formatPrice(selectedMarket.high24h)}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#0A1328] p-4">
-            <div className="text-xs sm:text-sm text-slate-400">24h Low</div>
-            <div className="mt-1 font-mono-tabular text-base sm:text-lg font-semibold text-rose-300">
+          <div className="rounded-xl border border-slate-800 bg-[#0A1328] p-3 sm:p-4">
+            <div className="text-[11px] sm:text-sm text-slate-400">24h Low</div>
+            <div className="mt-1 font-mono-tabular text-sm sm:text-lg font-semibold text-rose-300">
               {formatPrice(selectedMarket.low24h)}
             </div>
           </div>
@@ -351,13 +351,13 @@ export function MarketDetailsView({
               </div>
 
               {/* All 12 Timeframes */}
-              <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-[#050B18] p-1 self-start">
+              <div className="flex flex-nowrap sm:flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-[#050B18] p-1 w-full sm:w-auto sm:self-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {ALL_KLINE_INTERVALS.map((iv) => (
                   <button
                     key={iv.value}
                     type="button"
                     onClick={() => setInterval(iv.value)}
-                    className={`rounded px-2.5 sm:px-3 py-1 text-xs font-mono-tabular cursor-pointer ${
+                    className={`shrink-0 rounded px-2.5 sm:px-3 py-1 text-xs font-mono-tabular cursor-pointer ${
                       interval === iv.value ? 'bg-blue-600 text-white font-semibold' : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -384,9 +384,17 @@ export function MarketDetailsView({
                   symbol={selectedMarket.tradingViewSymbol}
                   interval={interval}
                   showIndicators={Object.values(indicators).some((x) => x.enabled)}
-                  heightClass={fullscreen ? 'h-full' : 'w-full'}
+                  heightClass={
+                    fullscreen
+                      ? 'h-full'
+                      : 'w-full h-[390px] sm:h-[680px] lg:h-[var(--twr-detail-chart-h)]'
+                  }
                   heightStyle={
-                    fullscreen ? undefined : { height: `clamp(680px, 84vh, ${chartHeightPx}px)` }
+                    fullscreen
+                      ? undefined
+                      : ({
+                          '--twr-detail-chart-h': `clamp(680px, 84vh, ${chartHeightPx}px)`,
+                        } as React.CSSProperties)
                   }
                 />
               ) : (
@@ -404,11 +412,17 @@ export function MarketDetailsView({
                   onToggleFullscreen={
                     allowFullscreen ? () => setFullscreen((f) => !f) : undefined
                   }
-                  heightClass={fullscreen ? 'h-full' : 'w-full'}
+                  heightClass={
+                    fullscreen
+                      ? 'h-full'
+                      : 'w-full h-[390px] sm:h-[580px] lg:h-[var(--twr-detail-chart-h)]'
+                  }
                   heightStyle={
                     fullscreen
                       ? undefined
-                      : { height: `clamp(580px, calc(100vh - 130px), ${chartHeightPx}px)` }
+                      : ({
+                          '--twr-detail-chart-h': `clamp(580px, calc(100vh - 130px), ${chartHeightPx}px)`,
+                        } as React.CSSProperties)
                   }
                 />
               )}

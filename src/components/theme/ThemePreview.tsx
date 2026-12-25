@@ -176,6 +176,7 @@ export function ThemeLiveCardPreview({ prefs, catalog }: ThemeLiveCardPreviewPro
  */
 export function ThemeFloatingStatus() {
   const {
+    isAdmin,
     isPreviewing,
     previewPrefs,
     studioOpen,
@@ -189,7 +190,7 @@ export function ThemeFloatingStatus() {
 
   return (
     <>
-      {isPreviewing && previewPrefs && !studioOpen && (
+      {isAdmin && isPreviewing && previewPrefs && !studioOpen && (
         <div
           role="status"
           className="fixed bottom-4 left-1/2 z-[280] flex w-[min(94vw,540px)] -translate-x-1/2 flex-wrap items-center justify-between gap-2.5 rounded-xl border border-cyan-400/35 bg-[#071024]/95 px-4 py-3 text-white shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-xl"

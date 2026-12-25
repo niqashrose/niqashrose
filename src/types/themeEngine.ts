@@ -81,10 +81,12 @@ export interface AnimationPreferences {
 export interface UserThemePreferences {
   userId: string;
   activeThemeId: ThemeId;
+  activeThemeIds?: ThemeId[];
   font: FontPreferences;
   background: BackgroundPreferences;
   colors: ColorPreferences;
   animations: AnimationPreferences;
+  activeFx?: string[];
   buttonStyle: ButtonStyleMode;
   cardStyle: CardStyleMode;
   updatedAt: string;

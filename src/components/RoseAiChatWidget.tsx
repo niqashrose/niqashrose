@@ -24,6 +24,8 @@ const KNOWN_ROUTES = new Set([
   '/apps/signals',
   '/apps/trading-bot',
   '/apps/academy',
+  '/apps/rose-ai-studio',
+  '/apps/rose-ai-business',
   '/market',
   '/intelligence',
   '/videos',
@@ -38,7 +40,7 @@ function renderInlineFormatted(
   onNavigateRoute: (path: string) => void,
 ): ReactNode[] {
   // Safely tokenize **bold** and known internal /routes without raw HTML injection
-  const tokenRegex = /(\*\*[^*]+\*\*|\/apps\/(?:signals|trading-bot|academy)|\/(?:market|intelligence|videos|about|community|contact|legal))/g;
+  const tokenRegex = /(\*\*[^*]+\*\*|\/apps\/(?:signals|trading-bot|academy|rose-ai-studio|rose-ai-business)|\/(?:market|intelligence|videos|about|community|contact|legal))/g;
   const parts: ReactNode[] = [];
   let lastIdx = 0;
   let match: RegExpExecArray | null;
@@ -296,7 +298,7 @@ export function RoseAiChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[240] pointer-events-none">
+    <div className="fixed bottom-2.5 right-2.5 sm:bottom-6 sm:right-6 z-[240] pointer-events-none">
       <AnimatePresence>
         {isOpen && (
           <motion.section

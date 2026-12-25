@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -129,6 +130,19 @@ export function ChartMoversControls({
   const [fvgErrorByTf, setFvgErrorByTf] = useState<Partial<Record<FvgScannerTimeframe, string | null>>>({});
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const fetch1HBubbleUniverse = useCallback(
     async (silent = false) => {
@@ -231,7 +245,12 @@ export function ChartMoversControls({
   useEffect(() => {
     if (!openMenu) return;
     const onMouseDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(target) &&
+        (!dialogRef.current || !dialogRef.current.contains(target))
+      ) {
         setOpenMenu(null);
       }
     };
@@ -452,104 +471,109 @@ export function ChartMoversControls({
     (!currentFvgResp || (currentFvgResp.status === 'unavailable' && currentFvgResp.scannedCount === 0));
 
   return (
-    <div ref={rootRef} className="relative flex flex-wrap items-center gap-1.5">
-      {/* Existing Loser / Gainer Scanner Buttons */}
-      <button
-        type="button"
-        onClick={() => toggleMenu('today')}
-        aria-expanded={openMenu === 'today'}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-          openMenu === 'today'
-            ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-            : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-cyan-400/70 hover:text-white'
-        }`}
-      >
-        <TrendingUp className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-        <span>Today Loser / Gainer</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => toggleMenu('1h')}
-        aria-expanded={openMenu === '1h'}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-          openMenu === '1h'
-            ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-            : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-cyan-400/70 hover:text-white'
-        }`}
-      >
-        <Clock className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
-        <span>1H Loser / Gainer</span>
-      </button>
-
-      {/* New Confirmed FVG Scanner Timeframe Buttons: FVG 1D, FVG 1H, FVG 15M */}
-      {(
-        [
-          { mode: 'fvg-1d', label: 'FVG 1D' },
-          { mode: 'fvg-1h', label: 'FVG 1H' },
-          { mode: 'fvg-15m', label: 'FVG 15M' },
-        ] as const
-      ).map((btn) => {
-        const active = openMenu === btn.mode;
-        return (
-          <button
-            key={btn.mode}
-            type="button"
-            onClick={() => toggleMenu(btn.mode)}
-            aria-expanded={active}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-              active
-                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-                : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-cyan-400/70 hover:text-white'
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5 text-sky-400 shrink-0" />
-            <span>{btn.label}</span>
-          </button>
-        );
-      })}
-
-      {/* Token Exchange Scanner Button (Spot & Future Listings for Selected Token) */}
-      <button
-        type="button"
-        onClick={() => toggleMenu('token-exchanges')}
-        aria-expanded={openMenu === 'token-exchanges'}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-          openMenu === 'token-exchanges'
-            ? 'border-emerald-400 bg-emerald-500/15 text-emerald-100'
-            : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-emerald-400/70 hover:text-white'
-        }`}
-      >
-        <Globe className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-        <span>Token Exchange Scanner</span>
-        <span className="inline-flex items-center gap-1 rounded bg-[#0B0E14] px-1.5 py-0.5 text-[10.5px] font-mono-tabular border border-slate-800">
-          <span className="text-emerald-300">
-            Spot {tokenExchangeScan.loading && !tokenExchangeScan.data ? '…' : tokenExchangeScan.data?.spotCount ?? '—'}
-          </span>
-          <span className="text-slate-600">|</span>
-          <span className="text-cyan-300">
-            Future {tokenExchangeScan.loading && !tokenExchangeScan.data ? '…' : tokenExchangeScan.data?.futuresCount ?? '—'}
-          </span>
-        </span>
-      </button>
-
-      {/* Anchored Dropdown Panel (Loser / Gainer OR Confirmed FVG 1D/1H/15M Scanner OR Token Exchange Scanner) */}
-      {openMenu && (
-        <div
-          role="dialog"
-          aria-label={
-            openMenu === 'token-exchanges'
-              ? `Token Exchange Scanner for ${tokenExchangeScan.displaySymbol}`
-              : isFvgOpen && activeFvgTf
-                ? `FVG ${formatFvgTfLabel(activeFvgTf)} Scanner`
-                : is1H
-                  ? '1H Loser / Gainer Rankings'
-                  : 'Today Loser / Gainer Rankings'
-          }
-          className={`fixed inset-x-2 top-16 sm:inset-auto sm:top-full sm:left-0 lg:left-auto lg:right-0 sm:absolute sm:mt-2 z-[220] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-cyan-500/35 bg-[#060E22]/98 shadow-2xl shadow-black/75 backdrop-blur-md ${
-            openMenu === 'token-exchanges' ? 'sm:w-[560px]' : 'sm:w-[460px]'
+    <div ref={rootRef} className="relative w-full sm:w-auto">
+      <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 w-full sm:w-auto overflow-x-auto sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5 sm:pb-0">
+        {/* Existing Loser / Gainer Scanner Buttons */}
+        <button
+          type="button"
+          onClick={() => toggleMenu('today')}
+          aria-expanded={openMenu === 'today'}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            openMenu === 'today'
+              ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+              : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-cyan-400/70 hover:text-white'
           }`}
         >
+          <TrendingUp className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <span>Today Loser / Gainer</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggleMenu('1h')}
+          aria-expanded={openMenu === '1h'}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            openMenu === '1h'
+              ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+              : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-cyan-400/70 hover:text-white'
+          }`}
+        >
+          <Clock className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+          <span>1H Loser / Gainer</span>
+        </button>
+
+        {/* New Confirmed FVG Scanner Timeframe Buttons: FVG 1D, FVG 1H, FVG 15M */}
+        {(
+          [
+            { mode: 'fvg-1d', label: 'FVG 1D' },
+            { mode: 'fvg-1h', label: 'FVG 1H' },
+            { mode: 'fvg-15m', label: 'FVG 15M' },
+          ] as const
+        ).map((btn) => {
+          const active = openMenu === btn.mode;
+          return (
+            <button
+              key={btn.mode}
+              type="button"
+              onClick={() => toggleMenu(btn.mode)}
+              aria-expanded={active}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                active
+                  ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                  : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-cyan-400/70 hover:text-white'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+              <span>{btn.label}</span>
+            </button>
+          );
+        })}
+
+        {/* Token Exchange Scanner Button (Spot & Future Listings for Selected Token) */}
+        <button
+          type="button"
+          onClick={() => toggleMenu('token-exchanges')}
+          aria-expanded={openMenu === 'token-exchanges'}
+          className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            openMenu === 'token-exchanges'
+              ? 'border-emerald-400 bg-emerald-500/15 text-emerald-100'
+              : 'border-slate-700/90 bg-[#050B18] text-slate-200 hover:border-emerald-400/70 hover:text-white'
+          }`}
+        >
+          <Globe className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <span>Token Exchange Scanner</span>
+          <span className="inline-flex items-center gap-1 rounded bg-[#0B0E14] px-1.5 py-0.5 text-[10px] sm:text-[10.5px] font-mono-tabular border border-slate-800 shrink-0">
+            <span className="text-emerald-300">
+              Spot {tokenExchangeScan.loading && !tokenExchangeScan.data ? '…' : tokenExchangeScan.data?.spotCount ?? '—'}
+            </span>
+            <span className="text-slate-600">|</span>
+            <span className="text-cyan-300">
+              Future {tokenExchangeScan.loading && !tokenExchangeScan.data ? '…' : tokenExchangeScan.data?.futuresCount ?? '—'}
+            </span>
+          </span>
+        </button>
+      </div>
+
+      {/* Anchored Dropdown Panel (Loser / Gainer OR Confirmed FVG 1D/1H/15M Scanner OR Token Exchange Scanner) */}
+      {openMenu &&
+        (() => {
+          const popoverEl = (
+            <div
+              ref={dialogRef}
+              role="dialog"
+              aria-label={
+                openMenu === 'token-exchanges'
+                  ? `Token Exchange Scanner for ${tokenExchangeScan.displaySymbol}`
+                  : isFvgOpen && activeFvgTf
+                    ? `FVG ${formatFvgTfLabel(activeFvgTf)} Scanner`
+                    : is1H
+                      ? '1H Loser / Gainer Rankings'
+                      : 'Today Loser / Gainer Rankings'
+              }
+              className={`fixed inset-x-2 top-16 sm:inset-auto sm:top-full sm:left-0 lg:left-auto lg:right-0 sm:absolute sm:mt-2 z-[260] max-w-[calc(100vw-1rem)] max-h-[76dvh] overflow-y-auto rounded-xl border border-cyan-500/35 bg-[#060E22]/98 shadow-2xl shadow-black/75 backdrop-blur-md ${
+                openMenu === 'token-exchanges' ? 'sm:w-[560px]' : 'sm:w-[460px]'
+              }`}
+            >
           {openMenu === 'token-exchanges' ? (
             <TokenExchangeScannerPanel
               displaySymbol={tokenExchangeScan.displaySymbol}
@@ -927,8 +951,13 @@ export function ChartMoversControls({
               </div>
             </>
           )}
-        </div>
-      )}
+            </div>
+          );
+          if (isMobileViewport && typeof document !== 'undefined') {
+            return createPortal(popoverEl, document.body);
+          }
+          return popoverEl;
+        })()}
     </div>
   );
 }

@@ -11,12 +11,16 @@ import {
   ShieldCheck,
   Smartphone,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import type { SiteConfig } from '../../types/cms';
 import { uploadAssetFile } from './adminHelpers';
+import { GothicAnimatedBanner } from '../../components/GothicAnimatedBanner';
+import {
+  exportGothicBannerToTransparentGif,
+  triggerGifDownload,
+} from '../../utils/animatedBannerGifExporter';
 
-type AppSelector = 'signals' | 'trading-bot' | 'academy';
+type AppSelector = 'signals' | 'trading-bot' | 'academy' | 'rose-ai-studio' | 'rose-ai-business';
 
 export function AppApkManagerModule({
   user,
@@ -40,71 +44,29 @@ export function AppApkManagerModule({
   const [selectedApp, setSelectedApp] = useState<AppSelector>('signals');
   const [uploading, setUploading] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [bannerPreviewText, setBannerPreviewText] = useState('Download Android APK');
+  const [bannerPreviewBg, setBannerPreviewBg] = useState<'black' | 'transparent'>('black');
+  const [exportingGif, setExportingGif] = useState(false);
+
+  const handleExportTransparentGif = async () => {
+    setExportingGif(true);
+    try {
+      const label = bannerPreviewText.trim() || 'Download Android APK';
+      const blob = await exportGothicBannerToTransparentGif({ text: label });
+      const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'banner';
+      triggerGifDownload(blob, `${slug}-transparent.gif`);
+      onNotify(`Exported transparent animated GIF (${Math.round(blob.size / 1024)} KB)`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Transparent GIF export failed');
+    } finally {
+      setExportingGif(false);
+    }
+  };
 
   const publicUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/apps/${selectedApp}`
       : `/apps/${selectedApp}`;
-
-  const handleApkUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.apk')) {
-      onError('Only valid Android .apk package files are allowed here.');
-      e.target.value = '';
-      return;
-    }
-    setUploading('apk');
-    try {
-      const res = await uploadAssetFile(user, file, 'apks');
-      if (selectedApp === 'signals') {
-        setDraft({
-          ...draft,
-          signalsApp: {
-            ...draft.signalsApp,
-            androidApkUrl: res.url,
-            apkFilename: res.originalName,
-            apkFileSize: res.sizeLabel,
-            apkEnabled: true,
-            comingSoon: false,
-            releaseDate: new Date().toISOString().slice(0, 10),
-          },
-        });
-      } else if (selectedApp === 'trading-bot') {
-        setDraft({
-          ...draft,
-          tradingBot: {
-            ...draft.tradingBot,
-            androidUrl: res.url,
-            apkFilename: res.originalName,
-            apkFileSize: res.sizeLabel,
-            apkEnabled: true,
-            comingSoon: false,
-            releaseDate: new Date().toISOString().slice(0, 10),
-          },
-        });
-      } else {
-        setDraft({
-          ...draft,
-          academy: {
-            ...draft.academy,
-            androidApkUrl: res.url,
-            apkFilename: res.originalName,
-            apkFileSize: res.sizeLabel,
-            apkEnabled: true,
-            comingSoon: false,
-            releaseDate: new Date().toISOString().slice(0, 10),
-          },
-        });
-      }
-      onNotify(`APK "${res.originalName}" (${res.sizeLabel}) uploaded. Click "Publish App & APK" to go live.`);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : 'APK upload failed.');
-    } finally {
-      setUploading(null);
-      e.target.value = '';
-    }
-  };
 
   const handleMediaUpload = async (
     e: ChangeEvent<HTMLInputElement>,
@@ -140,6 +102,32 @@ export function AppApkManagerModule({
         setDraft({
           ...draft,
           tradingBot: {
+            ...cur,
+            showcaseImageUrl: target === 'showcase' ? res.url : cur.showcaseImageUrl,
+            socialImageUrl: target === 'socialImage' ? res.url : cur.socialImageUrl,
+            demoVideoUrl: target === 'demoVideo' ? res.url : cur.demoVideoUrl,
+            backgroundVideoUrl: target === 'bgVideo' ? res.url : cur.backgroundVideoUrl,
+            screenshots: target === 'screenshot' ? [...cur.screenshots, res.url] : cur.screenshots,
+          },
+        });
+      } else if (selectedApp === 'rose-ai-studio') {
+        const cur = draft.roseAiStudio;
+        setDraft({
+          ...draft,
+          roseAiStudio: {
+            ...cur,
+            showcaseImageUrl: target === 'showcase' ? res.url : cur.showcaseImageUrl,
+            socialImageUrl: target === 'socialImage' ? res.url : cur.socialImageUrl,
+            demoVideoUrl: target === 'demoVideo' ? res.url : cur.demoVideoUrl,
+            backgroundVideoUrl: target === 'bgVideo' ? res.url : cur.backgroundVideoUrl,
+            screenshots: target === 'screenshot' ? [...cur.screenshots, res.url] : cur.screenshots,
+          },
+        });
+      } else if (selectedApp === 'rose-ai-business') {
+        const cur = draft.roseAiBusiness;
+        setDraft({
+          ...draft,
+          roseAiBusiness: {
             ...cur,
             showcaseImageUrl: target === 'showcase' ? res.url : cur.showcaseImageUrl,
             socialImageUrl: target === 'socialImage' ? res.url : cur.socialImageUrl,
@@ -235,31 +223,83 @@ export function AppApkManagerModule({
             features: draft.tradingBot.capabilities,
             installSteps: draft.tradingBot.installSteps,
           }
-        : {
-            title: draft.academy.title,
-            subtitle: draft.academy.subtitle,
-            description: draft.academy.description,
-            apkUrl: draft.academy.androidApkUrl,
-            iosUrl: draft.academy.iosAppUrl,
-            webUrl: draft.academy.platformUrl,
-            version: draft.academy.version,
-            releaseDate: draft.academy.releaseDate,
-            releaseNotes: draft.academy.releaseNotes,
-            minAndroidVersion: draft.academy.minAndroidVersion,
-            apkFilename: draft.academy.apkFilename,
-            apkFileSize: draft.academy.apkFileSize,
-            apkEnabled: draft.academy.apkEnabled,
-            comingSoon: draft.academy.comingSoon,
-            showcaseImageUrl: draft.academy.showcaseImageUrl,
-            backgroundVideoUrl: draft.academy.backgroundVideoUrl,
-            demoVideoUrl: draft.academy.demoVideoUrl,
-            screenshots: draft.academy.screenshots,
-            socialTitle: draft.academy.socialTitle,
-            socialDescription: draft.academy.socialDescription,
-            socialImageUrl: draft.academy.socialImageUrl,
-            features: draft.academy.features,
-            installSteps: draft.academy.installSteps,
-          };
+        : selectedApp === 'rose-ai-studio'
+          ? {
+              title: draft.roseAiStudio.title,
+              subtitle: draft.roseAiStudio.subtitle,
+              description: draft.roseAiStudio.description,
+              apkUrl: draft.roseAiStudio.androidApkUrl,
+              iosUrl: draft.roseAiStudio.iosAppUrl,
+              webUrl: draft.roseAiStudio.webAppUrl,
+              version: draft.roseAiStudio.version,
+              releaseDate: draft.roseAiStudio.releaseDate,
+              releaseNotes: draft.roseAiStudio.releaseNotes,
+              minAndroidVersion: draft.roseAiStudio.minAndroidVersion,
+              apkFilename: draft.roseAiStudio.apkFilename,
+              apkFileSize: draft.roseAiStudio.apkFileSize,
+              apkEnabled: draft.roseAiStudio.apkEnabled,
+              comingSoon: draft.roseAiStudio.comingSoon,
+              showcaseImageUrl: draft.roseAiStudio.showcaseImageUrl,
+              backgroundVideoUrl: draft.roseAiStudio.backgroundVideoUrl,
+              demoVideoUrl: draft.roseAiStudio.demoVideoUrl,
+              screenshots: draft.roseAiStudio.screenshots,
+              socialTitle: draft.roseAiStudio.socialTitle,
+              socialDescription: draft.roseAiStudio.socialDescription,
+              socialImageUrl: draft.roseAiStudio.socialImageUrl,
+              features: draft.roseAiStudio.features,
+              installSteps: draft.roseAiStudio.installSteps,
+            }
+          : selectedApp === 'rose-ai-business'
+            ? {
+                title: draft.roseAiBusiness.title,
+                subtitle: draft.roseAiBusiness.subtitle,
+                description: draft.roseAiBusiness.description,
+                apkUrl: draft.roseAiBusiness.androidApkUrl,
+                iosUrl: draft.roseAiBusiness.iosAppUrl,
+                webUrl: draft.roseAiBusiness.webAppUrl,
+                version: draft.roseAiBusiness.version,
+                releaseDate: draft.roseAiBusiness.releaseDate,
+                releaseNotes: draft.roseAiBusiness.releaseNotes,
+                minAndroidVersion: draft.roseAiBusiness.minAndroidVersion,
+                apkFilename: draft.roseAiBusiness.apkFilename,
+                apkFileSize: draft.roseAiBusiness.apkFileSize,
+                apkEnabled: draft.roseAiBusiness.apkEnabled,
+                comingSoon: draft.roseAiBusiness.comingSoon,
+                showcaseImageUrl: draft.roseAiBusiness.showcaseImageUrl,
+                backgroundVideoUrl: draft.roseAiBusiness.backgroundVideoUrl,
+                demoVideoUrl: draft.roseAiBusiness.demoVideoUrl,
+                screenshots: draft.roseAiBusiness.screenshots,
+                socialTitle: draft.roseAiBusiness.socialTitle,
+                socialDescription: draft.roseAiBusiness.socialDescription,
+                socialImageUrl: draft.roseAiBusiness.socialImageUrl,
+                features: draft.roseAiBusiness.features,
+                installSteps: draft.roseAiBusiness.installSteps,
+              }
+            : {
+                title: draft.academy.title,
+                subtitle: draft.academy.subtitle,
+                description: draft.academy.description,
+                apkUrl: draft.academy.androidApkUrl,
+                iosUrl: draft.academy.iosAppUrl,
+                webUrl: draft.academy.platformUrl,
+                version: draft.academy.version,
+                releaseDate: draft.academy.releaseDate,
+                releaseNotes: draft.academy.releaseNotes,
+                minAndroidVersion: draft.academy.minAndroidVersion,
+                apkFilename: draft.academy.apkFilename,
+                apkFileSize: draft.academy.apkFileSize,
+                apkEnabled: draft.academy.apkEnabled,
+                comingSoon: draft.academy.comingSoon,
+                showcaseImageUrl: draft.academy.showcaseImageUrl,
+                backgroundVideoUrl: draft.academy.backgroundVideoUrl,
+                demoVideoUrl: draft.academy.demoVideoUrl,
+                screenshots: draft.academy.screenshots,
+                socialTitle: draft.academy.socialTitle,
+                socialDescription: draft.academy.socialDescription,
+                socialImageUrl: draft.academy.socialImageUrl,
+                features: draft.academy.features,
+                installSteps: draft.academy.installSteps,
+              };
 
   const patchActive = (patch: Partial<typeof active>) => {
     if (selectedApp === 'signals') {
@@ -318,6 +358,66 @@ export function AppApkManagerModule({
           ...(patch.socialDescription !== undefined ? { socialDescription: patch.socialDescription } : {}),
           ...(patch.socialImageUrl !== undefined ? { socialImageUrl: patch.socialImageUrl } : {}),
           ...(patch.features !== undefined ? { capabilities: patch.features } : {}),
+          ...(patch.installSteps !== undefined ? { installSteps: patch.installSteps } : {}),
+        },
+      });
+    } else if (selectedApp === 'rose-ai-studio') {
+      setDraft({
+        ...draft,
+        roseAiStudio: {
+          ...draft.roseAiStudio,
+          ...(patch.title !== undefined ? { title: patch.title } : {}),
+          ...(patch.subtitle !== undefined ? { subtitle: patch.subtitle } : {}),
+          ...(patch.description !== undefined ? { description: patch.description } : {}),
+          ...(patch.apkUrl !== undefined ? { androidApkUrl: patch.apkUrl } : {}),
+          ...(patch.iosUrl !== undefined ? { iosAppUrl: patch.iosUrl } : {}),
+          ...(patch.webUrl !== undefined ? { webAppUrl: patch.webUrl } : {}),
+          ...(patch.version !== undefined ? { version: patch.version } : {}),
+          ...(patch.releaseDate !== undefined ? { releaseDate: patch.releaseDate } : {}),
+          ...(patch.releaseNotes !== undefined ? { releaseNotes: patch.releaseNotes } : {}),
+          ...(patch.minAndroidVersion !== undefined ? { minAndroidVersion: patch.minAndroidVersion } : {}),
+          ...(patch.apkFilename !== undefined ? { apkFilename: patch.apkFilename } : {}),
+          ...(patch.apkFileSize !== undefined ? { apkFileSize: patch.apkFileSize } : {}),
+          ...(patch.apkEnabled !== undefined ? { apkEnabled: patch.apkEnabled } : {}),
+          ...(patch.comingSoon !== undefined ? { comingSoon: patch.comingSoon } : {}),
+          ...(patch.showcaseImageUrl !== undefined ? { showcaseImageUrl: patch.showcaseImageUrl } : {}),
+          ...(patch.backgroundVideoUrl !== undefined ? { backgroundVideoUrl: patch.backgroundVideoUrl } : {}),
+          ...(patch.demoVideoUrl !== undefined ? { demoVideoUrl: patch.demoVideoUrl } : {}),
+          ...(patch.screenshots !== undefined ? { screenshots: patch.screenshots } : {}),
+          ...(patch.socialTitle !== undefined ? { socialTitle: patch.socialTitle } : {}),
+          ...(patch.socialDescription !== undefined ? { socialDescription: patch.socialDescription } : {}),
+          ...(patch.socialImageUrl !== undefined ? { socialImageUrl: patch.socialImageUrl } : {}),
+          ...(patch.features !== undefined ? { features: patch.features } : {}),
+          ...(patch.installSteps !== undefined ? { installSteps: patch.installSteps } : {}),
+        },
+      });
+    } else if (selectedApp === 'rose-ai-business') {
+      setDraft({
+        ...draft,
+        roseAiBusiness: {
+          ...draft.roseAiBusiness,
+          ...(patch.title !== undefined ? { title: patch.title } : {}),
+          ...(patch.subtitle !== undefined ? { subtitle: patch.subtitle } : {}),
+          ...(patch.description !== undefined ? { description: patch.description } : {}),
+          ...(patch.apkUrl !== undefined ? { androidApkUrl: patch.apkUrl } : {}),
+          ...(patch.iosUrl !== undefined ? { iosAppUrl: patch.iosUrl } : {}),
+          ...(patch.webUrl !== undefined ? { webAppUrl: patch.webUrl } : {}),
+          ...(patch.version !== undefined ? { version: patch.version } : {}),
+          ...(patch.releaseDate !== undefined ? { releaseDate: patch.releaseDate } : {}),
+          ...(patch.releaseNotes !== undefined ? { releaseNotes: patch.releaseNotes } : {}),
+          ...(patch.minAndroidVersion !== undefined ? { minAndroidVersion: patch.minAndroidVersion } : {}),
+          ...(patch.apkFilename !== undefined ? { apkFilename: patch.apkFilename } : {}),
+          ...(patch.apkFileSize !== undefined ? { apkFileSize: patch.apkFileSize } : {}),
+          ...(patch.apkEnabled !== undefined ? { apkEnabled: patch.apkEnabled } : {}),
+          ...(patch.comingSoon !== undefined ? { comingSoon: patch.comingSoon } : {}),
+          ...(patch.showcaseImageUrl !== undefined ? { showcaseImageUrl: patch.showcaseImageUrl } : {}),
+          ...(patch.backgroundVideoUrl !== undefined ? { backgroundVideoUrl: patch.backgroundVideoUrl } : {}),
+          ...(patch.demoVideoUrl !== undefined ? { demoVideoUrl: patch.demoVideoUrl } : {}),
+          ...(patch.screenshots !== undefined ? { screenshots: patch.screenshots } : {}),
+          ...(patch.socialTitle !== undefined ? { socialTitle: patch.socialTitle } : {}),
+          ...(patch.socialDescription !== undefined ? { socialDescription: patch.socialDescription } : {}),
+          ...(patch.socialImageUrl !== undefined ? { socialImageUrl: patch.socialImageUrl } : {}),
+          ...(patch.features !== undefined ? { features: patch.features } : {}),
           ...(patch.installSteps !== undefined ? { installSteps: patch.installSteps } : {}),
         },
       });
@@ -390,6 +490,8 @@ export function AppApkManagerModule({
           { id: 'signals' as const, label: '01. Signals App (/apps/signals)' },
           { id: 'trading-bot' as const, label: '02. Trading Bot (/apps/trading-bot)' },
           { id: 'academy' as const, label: '03. Academy App (/apps/academy)' },
+          { id: 'rose-ai-studio' as const, label: '04. Rose AI Studio (/apps/rose-ai-studio)' },
+          { id: 'rose-ai-business' as const, label: '05. Rose AI Business (/apps/rose-ai-business)' },
         ].map((app) => (
           <button
             key={app.id}
@@ -424,30 +526,32 @@ export function AppApkManagerModule({
                 </div>
               </div>
 
-              <label className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 cursor-pointer shrink-0">
-                <Upload className="h-4 w-4" />
-                <span>{uploading === 'apk' ? 'Uploading .apk...' : 'Upload / Replace .APK'}</span>
-                <input
-                  type="file"
-                  accept=".apk,application/vnd.android.package-archive"
-                  onChange={handleApkUpload}
-                  className="hidden"
-                />
-              </label>
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 shrink-0">
+                <ShieldCheck className="h-4 w-4" />
+                <span>External HTTPS Hosting</span>
+              </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-[#050B18] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1 text-xs min-w-0">
                 <div className="font-semibold text-white">
-                  Current APK: {active.apkUrl ? active.apkFilename || `${selectedApp}.apk` : 'No APK URL configured yet'}
+                  Current APK:{' '}
+                  {/^https:\/\//i.test(active.apkUrl.trim())
+                    ? active.apkFilename || `${selectedApp}.apk`
+                    : 'No permanent HTTPS APK URL configured yet'}
                 </div>
                 <div className="font-mono-tabular text-slate-400 break-all">
-                  {active.apkUrl
-                    ? `${active.apkUrl} ${active.apkFileSize ? `(${active.apkFileSize})` : ''}`
-                    : 'Paste an external HTTPS APK download link below or upload a smaller .apk build.'}
+                  {active.apkUrl.trim()
+                    ? `${active.apkUrl.trim()} ${active.apkFileSize ? `(${active.apkFileSize})` : ''}`
+                    : 'Paste your permanent external HTTPS URL below (GitHub Releases, Google Cloud Storage, or Cloudflare R2) or set ANDROID_APK_URL on the server.'}
                 </div>
+                {active.apkUrl.trim() && !/^https:\/\//i.test(active.apkUrl.trim()) && (
+                  <p className="text-xs font-medium text-amber-300">
+                    Only permanent external https:// URLs are accepted. Temporary local /uploads/ paths and http:// links are disabled.
+                  </p>
+                )}
               </div>
-              {active.apkUrl && (
+              {/^https:\/\//i.test(active.apkUrl.trim()) && (
                 <a
                   href={`/api/download/apk/${selectedApp}`}
                   target="_blank"
@@ -463,23 +567,30 @@ export function AppApkManagerModule({
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="block space-y-1 sm:col-span-2">
                 <span className="text-xs text-slate-300">
-                  External HTTPS APK Download URL (Recommended for &gt;30 MB APKs)
+                  Permanent External HTTPS APK Download URL
                 </span>
                 <input
                   type="url"
                   value={active.apkUrl}
                   onChange={(e) => {
                     const nextUrl = e.target.value;
+                    const trimmed = nextUrl.trim();
                     const patch: { apkUrl: string; apkFilename?: string; apkEnabled?: boolean; comingSoon?: boolean } = {
                       apkUrl: nextUrl,
                     };
-                    if (!active.apkFilename && nextUrl.trim().toLowerCase().endsWith('.apk')) {
-                      const cleanName = nextUrl.trim().split('/').pop()?.split('?')[0];
-                      if (cleanName) patch.apkFilename = cleanName;
+                    if (/^https:\/\//i.test(trimmed)) {
+                      patch.apkEnabled = true;
+                      patch.comingSoon = false;
+                      if (!active.apkFilename && trimmed.toLowerCase().includes('.apk')) {
+                        const cleanName = trimmed.split('/').pop()?.split('?')[0];
+                        if (cleanName && cleanName.toLowerCase().endsWith('.apk')) {
+                          patch.apkFilename = cleanName;
+                        }
+                      }
                     }
                     patchActive(patch);
                   }}
-                  placeholder="https://github.com/.../releases/download/.../trade-with-rose.apk"
+                  placeholder="https://github.com/OWNER/REPO/releases/download/v1.0.0/app-release.apk"
                   className="w-full rounded-lg border border-slate-800 bg-[#050B18] px-3 py-2 font-mono-tabular text-xs text-white"
                 />
               </label>
@@ -489,7 +600,7 @@ export function AppApkManagerModule({
                   type="text"
                   value={active.apkFileSize}
                   onChange={(e) => patchActive({ apkFileSize: e.target.value })}
-                  placeholder="e.g. 148 MB"
+                  placeholder="e.g. 17 MB"
                   className="w-full rounded-lg border border-slate-800 bg-[#050B18] px-3 py-2 font-mono-tabular text-xs text-white"
                 />
               </label>
@@ -838,6 +949,69 @@ export function AppApkManagerModule({
                 className="w-full rounded-lg border border-slate-800 bg-[#050B18] px-3 py-2 text-xs text-white"
               />
             </label>
+          </div>
+
+          {/* Animated SVG Banner Preview & Transparent GIF Export */}
+          <div className="rounded-2xl border border-slate-800 bg-[#0A1328] p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-base font-bold text-white">
+                  Animated Banner Preview &amp; Transparent GIF Export
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Live HTML/CSS/SVG Gothic banner used on the homepage &amp; app page, with one-click transparent GIF download.
+                </p>
+              </div>
+              <div className="inline-flex rounded-lg border border-slate-700 bg-[#050B18] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setBannerPreviewBg('black')}
+                  className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
+                    bannerPreviewBg === 'black' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Black BG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBannerPreviewBg('transparent')}
+                  className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
+                    bannerPreviewBg === 'transparent' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Transparent
+                </button>
+              </div>
+            </div>
+
+            <div
+              className={`flex min-h-[96px] items-center justify-center rounded-xl border border-slate-700/80 p-4 overflow-hidden ${
+                bannerPreviewBg === 'black'
+                  ? 'bg-black'
+                  : 'bg-[linear-gradient(45deg,#1e293b_25%,transparent_25%,transparent_75%,#1e293b_75%,#1e293b),linear-gradient(45deg,#1e293b_25%,#0f172a_25%,#0f172a_75%,#1e293b_75%,#1e293b)] bg-[length:20px_20px] bg-[position:0_0,10px_10px]'
+              }`}
+            >
+              <GothicAnimatedBanner text={bannerPreviewText.trim() || 'Download Android APK'} className="h-14 sm:h-16" />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value={bannerPreviewText}
+                onChange={(e) => setBannerPreviewText(e.target.value)}
+                placeholder="Download Android APK"
+                className="flex-1 rounded-lg border border-slate-700 bg-[#050B18] px-3 py-2 text-xs text-white"
+              />
+              <button
+                type="button"
+                disabled={exportingGif}
+                onClick={handleExportTransparentGif}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{exportingGif ? 'Encoding Transparent GIF...' : 'Download Transparent GIF'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

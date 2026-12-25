@@ -20,6 +20,8 @@
 
   html {
     scroll-behavior: smooth;
+    width: 100%;
+    overflow-x: clip;
     font-family: var(--font-sans);
     font-size: clamp(16px, 0.25vw + 15.5px, 17.5px);
     background-color: var(--twr-bg);
@@ -30,6 +32,8 @@
   }
 
   body {
+    width: 100%;
+    overflow-x: clip;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 1.025rem;
     line-height: 1.72;
@@ -164,8 +168,15 @@
 }
 
 .twr-section-spacing {
-  padding-top: var(--twr-section-py);
-  padding-bottom: var(--twr-section-py);
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .twr-section-spacing {
+    padding-top: var(--twr-section-py);
+    padding-bottom: var(--twr-section-py);
+  }
 }
 
 @keyframes twrGradientFlow {
@@ -248,11 +259,121 @@
           drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
 }
 
+@keyframes twrGoldHaloPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 222, 26, 0.55),
+      0 8px 22px -6px rgba(255, 222, 26, 0.38),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1.5px rgba(255, 222, 26, 0.92),
+      0 12px 30px -4px rgba(255, 222, 26, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+}
+
 .twr-multicolor-animated-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: linear-gradient(110deg, #2563eb, #06b6d4, #8b5cf6, #ec4899, #facc15, #2563eb);
   background-size: 300% 300%;
-  animation: twrGradientFlow 5s ease infinite;
+  animation:
+    twrGradientFlow 4.2s ease infinite,
+    twrAttractHaloCyan 2.8s ease-in-out infinite;
   box-shadow: 0 0 25px rgba(6, 182, 212, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.twr-multicolor-animated-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.16) 28%,
+    rgba(255, 255, 255, 0.56) 52%,
+    rgba(255, 255, 255, 0.14) 76%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: twrAttractShine 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.twr-android-app-animated {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(
+    115deg,
+    #141519 0%,
+    #242010 38%,
+    #352b09 50%,
+    #1e1e23 64%,
+    #141519 100%
+  );
+  background-size: 240% 240%;
+  border: 1px solid rgba(255, 222, 26, 0.72);
+  color: #ffde1a;
+  animation:
+    twrGradientFlow 4.8s ease infinite,
+    twrGoldHaloPulse 2.6s ease-in-out infinite;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), filter 200ms ease;
+}
+
+.twr-android-app-animated::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 222, 26, 0.1) 28%,
+    rgba(255, 245, 175, 0.45) 52%,
+    rgba(255, 222, 26, 0.08) 76%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: twrAttractShine 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite 0.5s;
+  will-change: transform, opacity;
+}
+
+.twr-android-app-animated:hover {
+  transform: translateY(-2px) scale(1.025);
+  filter: brightness(1.1);
+}
+
+.twr-dl-icon-anim {
+  animation: twrAttractIconFloat 1.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.twr-animations-off .twr-multicolor-animated-btn,
+.twr-animations-off .twr-multicolor-animated-btn::after,
+.twr-animations-off .twr-android-app-animated,
+.twr-animations-off .twr-android-app-animated::after,
+.twr-animations-off .twr-dl-icon-anim,
+html[data-twr-anim-off="true"] .twr-multicolor-animated-btn,
+html[data-twr-anim-off="true"] .twr-multicolor-animated-btn::after,
+html[data-twr-anim-off="true"] .twr-android-app-animated,
+html[data-twr-anim-off="true"] .twr-android-app-animated::after,
+html[data-twr-anim-off="true"] .twr-dl-icon-anim {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twr-multicolor-animated-btn,
+  .twr-multicolor-animated-btn::after,
+  .twr-android-app-animated,
+  .twr-android-app-animated::after,
+  .twr-dl-icon-anim {
+    animation: none !important;
+  }
 }
 
 .twr-hero-text-card {
@@ -1472,8 +1593,680 @@ html[data-twr-anim-off="true"] .twr-cinematic-video-hd,
   }
 }
 
+/* ============================================================================
+ * High-Impact Magnetic CTA Buttons — Download Android App & Explore Android App
+ * ============================================================================ */
+@keyframes twrAttractShine {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  42% {
+    transform: translate3d(260%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
 
+@keyframes twrAttractHaloEmerald {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(110, 231, 183, 0.72),
+      0 8px 26px -4px rgba(16, 185, 129, 0.56),
+      0 0 32px -4px rgba(6, 182, 212, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.52);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(167, 243, 208, 0.95),
+      0 12px 36px -2px rgba(16, 185, 129, 0.82),
+      0 0 46px 2px rgba(34, 211, 238, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+}
 
+@keyframes twrAttractHaloCyan {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(125, 211, 252, 0.78),
+      0 8px 26px -4px rgba(14, 165, 233, 0.58),
+      0 0 34px -4px rgba(99, 102, 241, 0.52),
+      inset 0 1px 0 rgba(255, 255, 255, 0.52);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(186, 230, 253, 0.96),
+      0 12px 36px -2px rgba(34, 211, 238, 0.82),
+      0 0 46px 2px rgba(99, 102, 241, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+}
 
+@keyframes twrAttractIconFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
 
+.twr-attract-download-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(
+    115deg,
+    #059669 0%,
+    #10b981 26%,
+    #06b6d4 52%,
+    #22c55e 76%,
+    #059669 100%
+  );
+  background-size: 260% 260%;
+  border: 1px solid rgba(167, 243, 208, 0.82);
+  text-shadow: 0 1px 2px rgba(2, 24, 18, 0.45);
+  animation:
+    twrGradientFlow 4.2s ease infinite,
+    twrAttractHaloEmerald 2.8s ease-in-out infinite;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms ease,
+    border-color 180ms ease;
+  will-change: transform;
+}
 
+.twr-attract-download-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.16) 30%,
+    rgba(255, 255, 255, 0.58) 52%,
+    rgba(255, 255, 255, 0.14) 74%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: twrAttractShine 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.twr-attract-download-btn:hover {
+  transform: translateY(-3px) scale(1.035);
+  filter: brightness(1.1);
+  border-color: #d1fae5;
+}
+
+.twr-attract-download-btn:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.twr-attract-explore-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(
+    115deg,
+    #1d4ed8 0%,
+    #0ea5e9 30%,
+    #6366f1 62%,
+    #0284c7 85%,
+    #1d4ed8 100%
+  );
+  background-size: 260% 260%;
+  border: 1px solid rgba(186, 230, 253, 0.82);
+  text-shadow: 0 1px 2px rgba(4, 14, 38, 0.5);
+  animation:
+    twrGradientFlow 4.4s ease infinite,
+    twrAttractHaloCyan 2.8s ease-in-out infinite 1.4s;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms ease,
+    border-color 180ms ease;
+  will-change: transform;
+}
+
+.twr-attract-explore-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.16) 30%,
+    rgba(224, 242, 254, 0.58) 52%,
+    rgba(255, 255, 255, 0.14) 74%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: twrAttractShine 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite 1.25s;
+  will-change: transform, opacity;
+}
+
+.twr-attract-explore-btn:hover {
+  transform: translateY(-3px) scale(1.035);
+  filter: brightness(1.12);
+  border-color: #e0f2fe;
+}
+
+.twr-attract-explore-btn:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.twr-attract-icon-float {
+  animation: twrAttractIconFloat 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.twr-animations-off .twr-attract-download-btn,
+.twr-animations-off .twr-attract-download-btn::after,
+.twr-animations-off .twr-attract-explore-btn,
+.twr-animations-off .twr-attract-explore-btn::after,
+.twr-animations-off .twr-attract-icon-float,
+.twr-animations-off .twr-3d-wave-char,
+.twr-animations-off .twr-3d-face-crimson,
+.twr-animations-off .twr-3d-face-cyan,
+.twr-animations-off .twr-3d-gif-btn-crimson,
+.twr-animations-off .twr-3d-gif-btn-crimson::after,
+.twr-animations-off .twr-3d-gif-btn-cyan,
+.twr-animations-off .twr-3d-gif-btn-cyan::after,
+html[data-twr-anim-off="true"] .twr-attract-download-btn,
+html[data-twr-anim-off="true"] .twr-attract-download-btn::after,
+html[data-twr-anim-off="true"] .twr-attract-explore-btn,
+html[data-twr-anim-off="true"] .twr-attract-explore-btn::after,
+html[data-twr-anim-off="true"] .twr-attract-icon-float,
+html[data-twr-anim-off="true"] .twr-gothic-shine-bar,
+html[data-twr-anim-off="true"] .twr-gothic-glow-group,
+html[data-twr-anim-off="true"] .twr-gothic-sparkle,
+html[data-twr-anim-off="true"] .twr-gothic-black-btn {
+  animation: none !important;
+}
+
+/* ============================================================================
+ * Gothic Old English Glossy Red Animated Banner (SVG + CSS Keyframes)
+ * Black background plate + bright glossy red + white outline + 3D shadow +
+ * subtle mint-green/white shine sweep & glowing effects
+ * ============================================================================ */
+@keyframes twrGothicShineSweep {
+  0% {
+    transform: translateX(-140px) skewX(-22deg);
+    opacity: 0.95;
+  }
+  88% {
+    transform: translateX(680px) skewX(-22deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(740px) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes twrGothicGlowPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px rgba(255, 32, 48, 0.55)) drop-shadow(0 0 12px rgba(167, 243, 208, 0.16));
+  }
+  50% {
+    filter: drop-shadow(0 0 12px rgba(255, 58, 74, 0.85)) drop-shadow(0 0 18px rgba(167, 243, 208, 0.34));
+  }
+}
+
+@keyframes twrGothicSparkleTwinkle {
+  0%, 100% {
+    opacity: 0.15;
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.5));
+  }
+  45% {
+    opacity: 1;
+    filter: drop-shadow(0 0 7px rgba(167, 243, 208, 0.95));
+  }
+  70% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes twrGothicPlateGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.22),
+      0 10px 28px -8px rgba(0, 0, 0, 0.92),
+      0 0 22px -4px rgba(239, 26, 36, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(215, 249, 230, 0.42),
+      0 12px 32px -6px rgba(0, 0, 0, 0.96),
+      0 0 32px -2px rgba(255, 42, 60, 0.65);
+  }
+}
+
+.twr-gothic-black-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  animation: twrGothicPlateGlow 2.8s ease-in-out infinite;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    filter 180ms ease;
+  will-change: transform;
+}
+
+.twr-gothic-black-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(215, 249, 230, 0.65);
+  filter: brightness(1.08);
+}
+
+.twr-gothic-black-btn:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+.twr-gothic-banner-wrap {
+  animation: twrGothicGlowPulse 2.6s ease-in-out infinite;
+}
+
+.twr-gothic-shine-bar {
+  animation: twrGothicShineSweep 2.0s linear infinite;
+  will-change: transform, opacity;
+}
+
+.twr-gothic-sparkle {
+  animation: twrGothicSparkleTwinkle 2.1s ease-in-out infinite;
+}
+
+.twr-gothic-sparkle-1 {
+  animation-delay: 0ms;
+}
+
+.twr-gothic-sparkle-2 {
+  animation-delay: 680ms;
+}
+
+.twr-gothic-sparkle-3 {
+  animation-delay: 1360ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twr-attract-download-btn,
+  .twr-attract-download-btn::after,
+  .twr-attract-explore-btn,
+  .twr-attract-explore-btn::after,
+  .twr-attract-icon-float,
+  .twr-gothic-shine-bar,
+  .twr-gothic-banner-wrap,
+  .twr-gothic-sparkle,
+  .twr-gothic-black-btn {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+ * ANIMATED PRO VIEW — FULL-SITE UNIFIED THEME LAYER
+ * Strictly scoped to html[data-website-theme="animated-pro-view"] so
+ * Original View remains 100% untouched. Applies obsidian glassmorphism,
+ * gold (#FFDE1A) interactive accents, and rainbow-backdrop transparency
+ * across all inner pages, tabs, dashboards, forms, popups, Data View & DeepMap.
+ * ============================================================================ */
+html[data-website-theme="animated-pro-view"],
+html[data-website-theme="animated-pro-view"] body {
+  background-color: #000000 !important;
+  color: #ffffff;
+}
+
+/* Hide legacy blue/purple backdrop layers so continuous Rainbow Multi-Color Fluid Glow shines cleanly */
+html[data-website-theme="animated-pro-view"] .twr-legacy-backdrop {
+  display: none !important;
+}
+
+/* Inner-page & workspace typography and scrollbars */
+html[data-website-theme="animated-pro-view"] .ap-page-scope {
+  font-family: "Montserrat", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html[data-website-theme="animated-pro-view"] .twr-tabs-scroll {
+  scrollbar-color: rgba(255, 222, 26, 0.45) rgba(8, 8, 14, 0.72);
+}
+html[data-website-theme="animated-pro-view"] .twr-tabs-scroll::-webkit-scrollbar-track {
+  background: rgba(8, 8, 14, 0.72);
+}
+html[data-website-theme="animated-pro-view"] .twr-tabs-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 222, 26, 0.45);
+}
+html[data-website-theme="animated-pro-view"] .twr-tabs-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 222, 26, 0.78);
+}
+
+/* Unified Animated Pro Obsidian Glass Cards across all inner pages, Market, Data View, DeepMap & Dashboards */
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-card,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-glass-card,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dm-coinglass-theme .dv-glass-card,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dm-coinglass-theme .lm-glass-panel,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-kpi-cyan,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-kpi-emerald,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-kpi-crimson,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-kpi-split,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-kpi-neutral,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .lm-stat-card-1,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .lm-stat-card-2,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .lm-stat-card-3,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .lm-stat-card-4,
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0A1328]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#071129]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#050B18]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#040B1C]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#070E20]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#081228]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#060E20]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0D162C]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0E1117]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0B0E14]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0C0A07]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0E0C08]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0A0806]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0D0B08]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#0F0C08]"] {
+  background: linear-gradient(160deg, rgba(16, 16, 18, 0.78) 0%, rgba(5, 5, 7, 0.86) 100%) !important;
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 48px -22px rgba(0, 0, 0, 0.94);
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-card:hover {
+  border-color: rgba(255, 222, 26, 0.45) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 222, 26, 0.18),
+    0 24px 54px -20px rgba(0, 0, 0, 0.96),
+    0 0 28px -12px rgba(255, 222, 26, 0.32);
+}
+
+/* Keep full-page terminal & dashboard canvases pure-black translucent so continuous Rainbow Fluid Glow shines cleanly */
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dm-coinglass-theme,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-obsidian-canvas,
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#030712]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#020612]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#05080F]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#080a0f]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#080A0F]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#050507]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#080705]"],
+html[data-website-theme="animated-pro-view"] .ap-page-scope [class*="bg-[#070505]"] {
+  background-color: rgba(0, 0, 0, 0.25) !important;
+  background-image: none !important;
+}
+
+/* Sticky terminal & workspace glass headers */
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dv-glass-header,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .dm-coinglass-theme .dv-glass-header {
+  background: rgba(0, 0, 0, 0.82) !important;
+  backdrop-filter: blur(22px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 36px -14px rgba(0, 0, 0, 0.92) !important;
+}
+
+/* Signature Animated Pro Gold (#FFDE1A) headings, kickers & primary buttons inside inner pages */
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-text-gradient,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-text-gradient-purple,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .lm-3d-hero-title {
+  background-image: linear-gradient(110deg, #ffffff 0%, #fff4b8 45%, #ffde1a 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: drop-shadow(0 4px 18px rgba(255, 222, 26, 0.22)) !important;
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-btn-primary,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-btn-gradient {
+  background-image: linear-gradient(120deg, #ffde1a 0%, #f5c518 65%, #ffe966 100%) !important;
+  background-color: #ffde1a !important;
+  color: #000000 !important;
+  font-weight: 800;
+  border: 1px solid rgba(255, 240, 140, 0.85) !important;
+  box-shadow: 0 12px 30px -10px rgba(255, 222, 26, 0.65) !important;
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-btn-outline {
+  border: 1px solid rgba(255, 222, 26, 0.45) !important;
+  background-color: rgba(10, 10, 16, 0.72) !important;
+  color: #ffde1a !important;
+  backdrop-filter: blur(14px);
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope .twr-btn-outline:hover {
+  background-color: rgba(255, 222, 26, 0.14) !important;
+  border-color: #ffde1a !important;
+  box-shadow: 0 0 26px -8px rgba(255, 222, 26, 0.55) !important;
+}
+
+/* Convert legacy blue primary buttons inside inner pages & owner panel into Animated Pro Gold CTAs */
+html[data-website-theme="animated-pro-view"] .ap-page-scope button.bg-blue-600,
+html[data-website-theme="animated-pro-view"] .ap-page-scope a.bg-blue-600 {
+  background-color: #ffde1a !important;
+  color: #000000 !important;
+  font-weight: 800;
+  box-shadow: 0 10px 26px -10px rgba(255, 222, 26, 0.65);
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope button.bg-blue-600:hover,
+html[data-website-theme="animated-pro-view"] .ap-page-scope a.bg-blue-600:hover {
+  background-color: #ffe84d !important;
+  color: #000000 !important;
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope button.bg-blue-600 svg,
+html[data-website-theme="animated-pro-view"] .ap-page-scope a.bg-blue-600 svg {
+  color: #000000 !important;
+}
+
+/* Warm gold accent tint on legacy cyan kickers & icons inside inner pages */
+html[data-website-theme="animated-pro-view"] .ap-page-scope .text-cyan-300,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .text-sky-300 {
+  color: #ffde1a;
+}
+
+/* Form controls inside inner pages & dashboards */
+html[data-website-theme="animated-pro-view"] .ap-page-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-website-theme="animated-pro-view"] .ap-page-scope select,
+html[data-website-theme="animated-pro-view"] .ap-page-scope textarea {
+  background-color: rgba(8, 8, 14, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  backdrop-filter: blur(12px);
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope input:focus,
+html[data-website-theme="animated-pro-view"] .ap-page-scope select:focus,
+html[data-website-theme="animated-pro-view"] .ap-page-scope textarea:focus {
+  border-color: #ffde1a !important;
+  box-shadow: 0 0 0 2px rgba(255, 222, 26, 0.22);
+}
+
+/* Floating dialogs, Rose AI Assistant & Theme Studio modals in Animated Pro Obsidian Glass */
+html[data-website-theme="animated-pro-view"] [role="dialog"][aria-label*="ROSE" i] {
+  background: rgba(8, 8, 14, 0.9) !important;
+  backdrop-filter: blur(26px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
+  border-color: rgba(255, 222, 26, 0.38) !important;
+  box-shadow:
+    0 28px 72px -16px rgba(0, 0, 0, 0.96),
+    0 0 36px -12px rgba(255, 222, 26, 0.28) !important;
+}
+
+/* ============================================================================
+ * Scoped Web 3.0 Page Effects (digitalroar.ae parity — Web 3.0 page only)
+ * ============================================================================ */
+@property --web3-border-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes web3BgSpin {
+  to {
+    --web3-border-angle: 360deg;
+  }
+}
+
+.web3-service-card {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: transform 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease;
+}
+
+.web3-service-card:hover {
+  transform: translateY(-6px);
+  border-color: transparent;
+  background-image:
+    linear-gradient(180deg, rgba(44, 42, 34, 0.94), rgba(38, 39, 44, 0.94)),
+    conic-gradient(from var(--web3-border-angle), transparent 22%, #ffde1a 68%, #fff3b0 88%, transparent);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  border-width: 1.5px;
+  animation: web3BgSpin 2.8s linear infinite;
+  box-shadow: 0 18px 42px -18px rgba(255, 222, 26, 0.42);
+}
+
+html[data-website-theme="animated-pro-view"] .ap-page-scope .web3-workspace-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-website-theme="animated-pro-view"] .ap-page-scope .web3-workspace-page select,
+html[data-website-theme="animated-pro-view"] .ap-page-scope .web3-workspace-page textarea {
+  background-color: rgba(38, 39, 44, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.web3-firm-circle {
+  transition: transform 0.38s ease, box-shadow 0.38s ease, border-color 0.38s ease;
+}
+
+.web3-firm-circle:hover {
+  transform: scale(1.06);
+  border-color: rgba(255, 222, 26, 0.65);
+  box-shadow: 0 0 42px -6px rgba(255, 222, 26, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .web3-service-card:hover {
+    animation: none !important;
+  }
+}
+
+/* Exact digitalroar.ae Pill Gold-Glow Button (.btnn.btnn-outline-yellow) */
+.dr-outline-pill {
+  position: relative;
+  z-index: 2;
+  background-color: #1a1a1a;
+  color: #ffffff;
+  border-radius: 50px;
+  box-shadow: 0 0 10px 1px rgba(255, 222, 26, 0.4);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease, transform 0.25s ease, color 0.3s ease;
+}
+
+.dr-outline-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50px;
+  padding: 1px;
+  background: linear-gradient(to right, rgba(255, 222, 26, 0.78), rgba(255, 222, 26, 0.14));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.dr-outline-pill:hover {
+  background-color: rgba(255, 222, 26, 0.14);
+  color: #ffde1a;
+  box-shadow: 0 0 18px 2px rgba(255, 222, 26, 0.56);
+}
+
+/* ============================================================================
+ * Scoped Rose Intelligence Universe Rules (independent gallery design)
+ * ============================================================================ */
+html[data-website-theme="intelligence-universe"] {
+  background-color: #04050a;
+  color-scheme: dark;
+}
+
+html[data-website-theme="intelligence-universe"] .ap-page-scope .twr-card,
+html[data-website-theme="intelligence-universe"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="intelligence-universe"] .ap-page-scope .dv-glass-card {
+  background: rgba(12, 14, 22, 0.9);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-website-theme="intelligence-universe"] .ap-page-scope .text-cyan-300,
+html[data-website-theme="intelligence-universe"] .ap-page-scope .text-sky-300 {
+  color: #ffde1a;
+}
+
+/* ============================================================================
+ * Scoped Rules for 5 Homepage 3D Worlds & 3 Dedicated Page 3D Worlds
+ * ============================================================================ */
+html[data-website-theme="robotics-empire"],
+html[data-website-theme="autonomous-trading-universe"],
+html[data-website-theme="future-tech-metropolis"],
+html[data-website-theme="services-universe"],
+html[data-website-theme="web3-dimension"],
+html[data-website-theme="ai-intelligence-lab"],
+html[data-website-theme="world-03-robotic-trading-floor"],
+html[data-website-theme="world-04-future-trading-city"],
+html[data-website-theme="world-05-crypto-trading-mining"],
+html[data-website-theme="world-06-crypto-data-trading"],
+html[data-website-theme="world-07-crypto-ai-robot-nexus"],
+html[data-website-theme="world-08-btc-eth-forex-trading"],
+html[data-website-theme="world-09-all-crypto-tokens-trading"],
+html[data-website-theme="world-10-btc-crypto-ai-robot-trading"],
+html[data-website-theme="world-11-live-btc-robot-exchange"] {
+  background-color: #05070e;
+  color-scheme: dark;
+}
+
+html[data-website-theme="robotics-empire"] .ap-page-scope .twr-card,
+html[data-website-theme="autonomous-trading-universe"] .ap-page-scope .twr-card,
+html[data-website-theme="future-tech-metropolis"] .ap-page-scope .twr-card,
+html[data-website-theme="services-universe"] .ap-page-scope .twr-card,
+html[data-website-theme="web3-dimension"] .ap-page-scope .twr-card,
+html[data-website-theme="ai-intelligence-lab"] .ap-page-scope .twr-card,
+html[data-website-theme="robotics-empire"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="autonomous-trading-universe"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="future-tech-metropolis"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="services-universe"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="web3-dimension"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="ai-intelligence-lab"] .ap-page-scope .lm-glass-panel,
+html[data-website-theme="robotics-empire"] .ap-page-scope .dv-glass-card,
+html[data-website-theme="autonomous-trading-universe"] .ap-page-scope .dv-glass-card,
+html[data-website-theme="future-tech-metropolis"] .ap-page-scope .dv-glass-card,
+html[data-website-theme="services-universe"] .ap-page-scope .dv-glass-card,
+html[data-website-theme="web3-dimension"] .ap-page-scope .dv-glass-card,
+html[data-website-theme="ai-intelligence-lab"] .ap-page-scope .dv-glass-card {
+  background: rgba(9, 13, 24, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

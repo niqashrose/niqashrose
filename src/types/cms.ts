@@ -201,6 +201,60 @@ export interface AcademyConfig {
   courses: AcademyCourse[];
 }
 
+export interface RoseAiStudioAppConfig {
+  title: string;
+  subtitle: string;
+  description: string;
+  androidApkUrl: string;
+  iosAppUrl: string;
+  webAppUrl: string;
+  demoVideoUrl: string;
+  backgroundVideoUrl: string;
+  showcaseImageUrl: string;
+  screenshots: string[];
+  comingSoon: boolean;
+  apkEnabled: boolean;
+  version: string;
+  releaseDate: string;
+  releaseNotes: string;
+  minAndroidVersion: string;
+  apkFilename: string;
+  apkFileSize: string;
+  socialTitle: string;
+  socialDescription: string;
+  socialImageUrl: string;
+  canonicalSlug: string;
+  features: string[];
+  installSteps: string[];
+}
+
+export interface RoseAiBusinessAppConfig {
+  title: string;
+  subtitle: string;
+  description: string;
+  androidApkUrl: string;
+  iosAppUrl: string;
+  webAppUrl: string;
+  demoVideoUrl: string;
+  backgroundVideoUrl: string;
+  showcaseImageUrl: string;
+  screenshots: string[];
+  comingSoon: boolean;
+  apkEnabled: boolean;
+  version: string;
+  releaseDate: string;
+  releaseNotes: string;
+  minAndroidVersion: string;
+  apkFilename: string;
+  apkFileSize: string;
+  socialTitle: string;
+  socialDescription: string;
+  socialImageUrl: string;
+  canonicalSlug: string;
+  features: string[];
+  installSteps: string[];
+}
+
 export interface LiveMarketConfig {
   enabled: boolean;
   heading: string;
@@ -287,6 +341,8 @@ export interface PublishSettingsConfig {
   showSignalsApp: boolean;
   showTradingBot: boolean;
   showAcademy: boolean;
+  showRoseAiStudio: boolean;
+  showRoseAiBusiness: boolean;
   showLiveMarket: boolean;
   showIntelligence: boolean;
   showVideos: boolean;
@@ -384,6 +440,8 @@ export interface SiteConfig {
   signalsApp: SignalsAppConfig;
   tradingBot: TradingBotConfig;
   academy: AcademyConfig;
+  roseAiStudio: RoseAiStudioAppConfig;
+  roseAiBusiness: RoseAiBusinessAppConfig;
   liveMarket: LiveMarketConfig;
   aiTech: AiTechConfig;
   about: AboutConfig;
@@ -396,6 +454,7 @@ export interface SiteConfig {
   backgroundMusic?: BackgroundMusicConfig;
   whatsappSupport?: WhatsAppSupportConfig;
   dataView?: DataViewConfig;
+  customApps?: import('../utils/appCatalog').DynamicCustomApp[];
   updatedAt?: unknown;
   updatedBy?: string;
 }
@@ -449,7 +508,7 @@ export interface AuditLogItem {
 }
 
 export interface AppDownloadStat {
-  appId: 'signals' | 'trading-bot' | 'academy';
+  appId: 'signals' | 'trading-bot' | 'academy' | 'rose-ai-studio' | 'rose-ai-business';
   clicks: number;
   updatedAt?: unknown;
 }
@@ -511,10 +570,13 @@ export interface AnalyticsDay {
 
 export const GENERATED_ASSETS = {
   heroVault: '/assets/images/hero_crypto_vault_1794703794245.jpg',
+  animatedProOg: '/assets/images/animated_pro_og_preview.jpg',
   signalsShowcase: '/assets/images/signals_app_showcase_1794703795157.jpg',
   tradingBotCore: '/assets/images/trading_bot_core_1794703796115.jpg',
   academyHub: '/assets/images/academy_mastery_hub_1794703796094.jpg',
   aiNeuralMatrix: '/assets/images/ai_neural_matrix_1794703795909.jpg',
+  roseAiStudioRobot: '/assets/images/rose_ai_studio_cover_1798043761404.jpg',
+  roseAiBusinessRobot: '/assets/images/rose_ai_business_cover_1798043764873.jpg',
 };
 
 export const DEFAULT_HERO_VIDEOS: HeroVideoItem[] = [
@@ -719,19 +781,19 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     subtitle: 'Structured Market Setups Delivered in Real Time',
     description:
       'Receive clearly framed cryptocurrency trade setups with entry zones, invalidation stop-loss levels, multi-target take-profit zones, and market structure rationale directly on your mobile device.',
-    androidApkUrl: '',
+    androidApkUrl: 'https://github.com/niqashrose/rose-ai-signal/releases/download/v1.0.0/app-release.apk',
     iosAppUrl: '',
     demoVideoUrl: '',
     backgroundVideoUrl: '',
     showcaseImageUrl: GENERATED_ASSETS.signalsShowcase,
     screenshots: [GENERATED_ASSETS.signalsShowcase, GENERATED_ASSETS.heroVault],
-    comingSoon: true,
+    comingSoon: false,
     apkEnabled: true,
     version: '1.0.0',
     releaseDate: '2026-11-14',
     releaseNotes: 'Initial mobile signal delivery architecture with multi-timeframe setups and invalidation alerts.',
     minAndroidVersion: 'Android 9.0 (API 28)+',
-    apkFilename: 'trade-with-rose-signals.apk',
+    apkFilename: 'app-release.apk',
     apkFileSize: '',
     socialTitle: 'Trade With Rose Signals App — Official Mobile Download',
     socialDescription:
@@ -797,19 +859,19 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       'A structured curriculum built for aspiring and intermediate cryptocurrency traders seeking clarity on price delivery, institutional liquidity, order flow concepts, and disciplined risk management.',
     platformUrl: '',
     appUrl: '',
-    androidApkUrl: '',
+    androidApkUrl: 'https://github.com/niqashrose/rose-ai-signal/releases/download/v1.0.0/app-release.apk',
     iosAppUrl: '',
     demoVideoUrl: '',
     backgroundVideoUrl: '',
     showcaseImageUrl: GENERATED_ASSETS.academyHub,
     screenshots: [GENERATED_ASSETS.academyHub, GENERATED_ASSETS.signalsShowcase],
-    comingSoon: true,
+    comingSoon: false,
     apkEnabled: true,
     version: '1.0.0',
     releaseDate: '2026-11-14',
     releaseNotes: 'Structured video modules covering Market Structure, Liquidity Sweeps, FVG, Order Blocks, and Risk Math.',
     minAndroidVersion: 'Android 9.0 (API 28)+',
-    apkFilename: 'trade-with-rose-academy.apk',
+    apkFilename: 'app-release.apk',
     apkFileSize: '',
     socialTitle: 'Trade With Rose Academy — Institutional Crypto Education App',
     socialDescription:
@@ -860,6 +922,90 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         summary: 'Fixed fractional sizing, R-multiple expectancy, drawdown recovery math, journaling, and emotional discipline.',
         topics: ['Position Sizing Math', 'Drawdown Control', 'Expectancy & Win-Rate', 'Execution Journaling'],
       },
+    ],
+  },
+  roseAiStudio: {
+    title: 'Rose AI Studio',
+    subtitle: 'Your All-in-One AI Creation & Model Studio',
+    description:
+      'Generate cinema-grade AI videos, photorealistic visuals, custom voice and music tracks, and animated digital characters inside a unified studio workspace where you train, save, and reuse your own AI models.',
+    androidApkUrl: '',
+    iosAppUrl: '',
+    webAppUrl: '',
+    demoVideoUrl: '',
+    backgroundVideoUrl: '',
+    showcaseImageUrl: GENERATED_ASSETS.roseAiStudioRobot,
+    screenshots: [GENERATED_ASSETS.roseAiStudioRobot, GENERATED_ASSETS.aiNeuralMatrix],
+    comingSoon: true,
+    apkEnabled: true,
+    version: '1.0.0',
+    releaseDate: '2026-12-18',
+    releaseNotes:
+      'Unified multimodal studio featuring AI video, image, voice, music synthesis, custom character animation, and reusable saved model pipelines.',
+    minAndroidVersion: 'Android 10.0 (API 29)+',
+    apkFilename: 'rose-ai-studio.apk',
+    apkFileSize: '',
+    socialTitle: 'Rose AI Studio — Your All-in-One AI Creation & Model Studio',
+    socialDescription:
+      'Create AI video, images, voice and music, train character & animation models, and save reusable AI models with Rose AI Studio.',
+    socialImageUrl: GENERATED_ASSETS.roseAiStudioRobot,
+    canonicalSlug: '/apps/rose-ai-studio',
+    features: [
+      'AI Video Generation',
+      'AI Image Generation',
+      'AI Voice and Music Studio',
+      'AI Voice Models',
+      'Character and Animation Models',
+      'AI Model Training and Management',
+      'Save and Reuse AI Models',
+    ],
+    installSteps: [
+      'Download the verified Rose AI Studio APK package directly from this official page once published.',
+      'Enable installation from trusted device sources when prompted on Android.',
+      'Sign in to access your saved voice, character, and visual models across studio sessions.',
+    ],
+  },
+  roseAiBusiness: {
+    title: 'Rose AI Business Manager',
+    subtitle: 'Your Intelligent AI Business Assistant',
+    description:
+      'Unify Facebook, Instagram, WhatsApp Business, TikTok, and Discord inside a single AI operations command center with intelligent customer support, automated post creation, live analytics, and owner approval controls.',
+    androidApkUrl: '',
+    iosAppUrl: '',
+    webAppUrl: '',
+    demoVideoUrl: '',
+    backgroundVideoUrl: '',
+    showcaseImageUrl: GENERATED_ASSETS.roseAiBusinessRobot,
+    screenshots: [GENERATED_ASSETS.roseAiBusinessRobot, GENERATED_ASSETS.heroVault],
+    comingSoon: true,
+    apkEnabled: true,
+    version: '1.0.0',
+    releaseDate: '2026-12-18',
+    releaseNotes:
+      'Omnichannel social inbox with AI customer replies, multi-platform content scheduling, business analytics, and strict owner approval gates.',
+    minAndroidVersion: 'Android 10.0 (API 29)+',
+    apkFilename: 'rose-ai-business-manager.apk',
+    apkFileSize: '',
+    socialTitle: 'Rose AI Business Manager — Your Intelligent AI Business Assistant',
+    socialDescription:
+      'Manage Facebook, Instagram, WhatsApp Business, TikTok & Discord with AI customer replies, unified inbox, analytics, and owner approval workflows.',
+    socialImageUrl: GENERATED_ASSETS.roseAiBusinessRobot,
+    canonicalSlug: '/apps/rose-ai-business',
+    features: [
+      'Facebook and Instagram Management',
+      'WhatsApp Business',
+      'TikTok and Discord Integration',
+      'Unified Inbox',
+      'AI Customer Support and Replies',
+      'Comments and Message Management',
+      'AI Content and Post Creation',
+      'Business Analytics',
+      'Owner Approval and Automation Controls',
+    ],
+    installSteps: [
+      'Download the official Rose AI Business Manager APK from this verified page once released.',
+      'Authorize your social and messaging channels securely via official platform tokens.',
+      'Configure owner approval thresholds before activating automated customer replies and publishing.',
     ],
   },
   liveMarket: {
@@ -930,7 +1076,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     metaDescription:
       'Explore Trade With Rose: cryptocurrency trading signals, automation technology, educational academy, live market charts, and AI-powered market structure intelligence.',
     keywords: 'crypto trading, bitcoin signals, ethereum analysis, trading academy, trading bot, market structure, FVG, liquidity',
-    ogImageUrl: GENERATED_ASSETS.heroVault,
+    ogImageUrl: GENERATED_ASSETS.animatedProOg,
     googleAnalyticsId: '',
   },
   contact: {
@@ -952,6 +1098,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     showSignalsApp: true,
     showTradingBot: true,
     showAcademy: true,
+    showRoseAiStudio: true,
+    showRoseAiBusiness: true,
     showLiveMarket: true,
     showIntelligence: true,
     showVideos: true,

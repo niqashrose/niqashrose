@@ -5,7 +5,6 @@ import {
   CandlestickChart,
   ChevronDown,
   Clock,
-  Lock,
   LogOut,
   RefreshCw,
   Search,
@@ -57,7 +56,10 @@ import { VolumeProfileView } from './views/VolumeProfileView';
 import { AlertsSettingsView } from './views/AlertsSettingsView';
 import { TradeWithRoseLoader } from '../components/TradeWithRoseLoader';
 import { AuthCard } from '../components/AuthModal';
+import { DataIntelligenceAuthBackdrop } from '../components/dataview/DataIntelligenceAuthBackdrop';
 import { ScreenProtectionLayer } from '../components/ScreenProtectionLayer';
+import { PremiumAccessGate } from '../components/PremiumAccessGate';
+import { useOptionalWebsiteTheme } from '../context/WebsiteThemeContext';
 
 const TIMEFRAMES: DataViewTimeframe[] = ['1m', '3m', '5m', '15m', '30m', '1h', '4h', '1d'];
 const EXCHANGES: Array<{ id: DataViewExchangeMode; label: string }> = [
@@ -128,6 +130,8 @@ export function DataPlatformApp({
     signInWithGoogle,
     signOutUser,
   } = useDataPlatformAuth();
+  const websiteTheme = useOptionalWebsiteTheme();
+  const isAnimatedPro = websiteTheme?.effectiveThemeId === 'animated-pro-view';
   const [authToken, setAuthToken] = useState<string | null>(null);
 
   const [publicCfg, setPublicCfg] = useState<PublicDataViewDefaults | null>(null);
@@ -387,6 +391,7 @@ export function DataPlatformApp({
   } = useDataViewStream({
     user,
     authReady,
+    feature: 'data-view',
     symbol,
     exchangeMode,
     timeframe,
@@ -475,7 +480,16 @@ export function DataPlatformApp({
       access?.reason === 'session_replaced';
 
     return (
-      <div className="min-h-screen bg-[#020612] px-4 py-16 flex items-center justify-center">
+      <div
+        className={`relative z-10 min-h-screen overflow-hidden px-4 py-16 flex items-center justify-center ${
+          isAnimatedPro
+            ? 'bg-transparent'
+            : needsSignIn
+              ? 'bg-[#070505]'
+              : 'bg-[#020612]'
+        }`}
+      >
+        {needsSignIn && !isAnimatedPro && <DataIntelligenceAuthBackdrop />}
         <ScreenProtectionLayer
           sensitiveView={false}
           userEmail={user?.email}
@@ -483,72 +497,30 @@ export function DataPlatformApp({
           authBusy={authBusy}
         />
         {needsSignIn ? (
-          <AuthCard
-            initialMode="login"
-            title="Sign In to Access Data Intelligence"
-            subtitle="Sign in or create an account with your Gmail to unlock 5-exchange Futures order flow, liquidity heatmaps, and derivatives intelligence."
-            error={authError}
-            sessionNotice={sessionNotice}
-            busy={authBusy}
-            onGoogleAuth={signInWithGoogle}
-            onBack={!isDedicatedHost && onBackToMainSite ? onBackToMainSite : undefined}
-            backLabel="Back to Main Website"
-          />
-        ) : (
-          <div className="w-full max-w-lg rounded-2xl border border-cyan-500/30 bg-[#061024] p-8 text-center space-y-5 shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
-              <Lock className="h-7 w-7" />
-            </div>
-            <div className="space-y-1.5">
-              <p className="text-xs font-mono-tabular uppercase tracking-widest text-cyan-400">
-                Trade With Rose · Data Intelligence Platform
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                {access?.reason === 'disabled'
-                  ? 'Data Intelligence Temporarily Paused'
-                  : access?.reason === 'admin_only'
-                    ? 'Administrator Access Only'
-                    : 'Member Authorization Required'}
-              </h1>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed pt-1">
-                {access?.reason === 'disabled'
-                  ? 'The platform administrator has temporarily paused public and member access.'
-                  : access?.reason === 'admin_only'
-                    ? 'This workspace is currently set to Owner / Administrator access only.'
-                    : `Signed in as ${access?.userEmail || user.email}. Your email is not yet on the authorized DATA VIEW allowlist.`}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={refreshNow}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-[#040B1A] px-5 py-2.5 text-sm font-medium text-slate-200 hover:text-white cursor-pointer"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Re-check Authorization
-              </button>
-              <button
-                type="button"
-                onClick={() => void signOutUser()}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-sm font-medium text-rose-200 hover:bg-rose-500/25 cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" />
-                Sign Out
-              </button>
-
-              {!isDedicatedHost && onBackToMainSite && (
-                <button
-                  type="button"
-                  onClick={onBackToMainSite}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300 hover:text-white cursor-pointer"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Main Website
-                </button>
-              )}
-            </div>
+          <div className="relative z-10 flex w-full justify-center">
+            <AuthCard
+              initialMode="login"
+              accentTheme={isAnimatedPro ? 'animated-pro' : 'solar-signal'}
+              title="Sign In to Access Data Intelligence"
+              subtitle="Sign in or create an account with your Gmail to unlock 5-exchange Futures order flow, liquidity heatmaps, and derivatives intelligence."
+              error={authError}
+              sessionNotice={sessionNotice}
+              busy={authBusy}
+              onGoogleAuth={signInWithGoogle}
+              onBack={!isDedicatedHost && onBackToMainSite ? onBackToMainSite : undefined}
+              backLabel="Back to Main Website"
+            />
           </div>
+        ) : (
+          <PremiumAccessGate
+            feature="data-view"
+            user={user}
+            access={access}
+            onRefreshAccess={refreshNow}
+            onSignOut={signOutUser}
+            onBackToMainSite={onBackToMainSite}
+            isDedicatedHost={isDedicatedHost}
+          />
         )}
       </div>
     );

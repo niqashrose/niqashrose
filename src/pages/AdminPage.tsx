@@ -1815,6 +1815,8 @@ export function AdminPage() {
                 ['showSignalsApp', 'Signals App Showcase'],
                 ['showTradingBot', 'Trading Bot Showcase'],
                 ['showAcademy', 'Academy Showcase'],
+                ['showRoseAiStudio', 'Rose AI Studio Showcase'],
+                ['showRoseAiBusiness', 'Rose AI Business Manager Showcase'],
                 ['showLiveMarket', 'Live Market Section'],
                 ['showIntelligence', 'Trading Intelligence & AI Section'],
                 ['showVideos', 'Video Library'],

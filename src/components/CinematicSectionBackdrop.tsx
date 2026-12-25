@@ -3,6 +3,12 @@ import { motion } from 'motion/react';
 import { useSite } from '../context/SiteContext';
 import { DEFAULT_SITE_CONFIG } from '../types/cms';
 import { useOptionalThemeEngine } from '../context/ThemeProvider';
+import { useOptionalWebsiteTheme } from '../context/WebsiteThemeContext';
+import {
+  formatHeroVideoAssetUrl,
+  shouldPlayThemeVideoOnSurface,
+  type HomeSectionVideoAssignment,
+} from '../utils/themeVideoScope';
 
 export type BackdropVariant =
   | 'global'
@@ -195,118 +201,6 @@ function CyberMarketCanvas({ animated }: { animated: boolean }) {
   return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full opacity-95" />;
 }
 
-const VIDEO_PLAYLISTS_BY_VARIANT: Record<BackdropVariant, string[]> = {
-  global: [
-    '/videos/hero/01-ai-bot-gold-hologram-desk.mp4',
-    '/videos/hero/02-ai-bot-cyan-amber-terminal.mp4',
-    '/videos/hero/05-ai-bot-quantum-emerald-command.mp4',
-  ],
-  ecosystem: [
-    '/videos/hero/03-ai-bot-cobalt-neural-wall.mp4',
-    '/videos/hero/01-ai-bot-gold-hologram-desk.mp4',
-    '/videos/hero/05-ai-bot-quantum-emerald-command.mp4',
-  ],
-  'live-market': [
-    '/videos/hero/02-ai-bot-cyan-amber-terminal.mp4',
-    '/videos/hero/04-ai-bot-amber-eyes-night-desk.mp4',
-    '/videos/hero/05-ai-bot-quantum-emerald-command.mp4',
-  ],
-  intelligence: [
-    '/videos/hero/03-ai-bot-cobalt-neural-wall.mp4',
-    '/videos/hero/05-ai-bot-quantum-emerald-command.mp4',
-    '/videos/hero/01-ai-bot-gold-hologram-desk.mp4',
-  ],
-  videos: [
-    '/videos/hero/04-ai-bot-amber-eyes-night-desk.mp4',
-    '/videos/hero/02-ai-bot-cyan-amber-terminal.mp4',
-    '/videos/hero/01-ai-bot-gold-hologram-desk.mp4',
-  ],
-  social: [
-    '/videos/hero/05-ai-bot-quantum-emerald-command.mp4',
-    '/videos/hero/03-ai-bot-cobalt-neural-wall.mp4',
-    '/videos/hero/04-ai-bot-amber-eyes-night-desk.mp4',
-  ],
-  footer: [
-    '/videos/hero/04-ai-bot-amber-eyes-night-desk.mp4',
-    '/videos/hero/03-ai-bot-cobalt-neural-wall.mp4',
-  ],
-};
-
-function VideoSectionBackdrop({ variant }: { variant: BackdropVariant }) {
-  const playlist = VIDEO_PLAYLISTS_BY_VARIANT[variant] || VIDEO_PLAYLISTS_BY_VARIANT.global;
-  const [clipIndex, setClipIndex] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const inViewRef = useRef(true);
-
-  const src = playlist[clipIndex % playlist.length];
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        inViewRef.current = entry.isIntersecting;
-        const vid = videoRef.current;
-        if (!vid) return;
-        if (entry.isIntersecting) {
-          void vid.play().catch(() => {});
-        } else {
-          vid.pause();
-        }
-      },
-      { rootMargin: '220px 0px', threshold: 0.01 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    vid.load();
-    if (inViewRef.current) {
-      void vid.play().catch(() => {});
-    }
-  }, [src]);
-
-  const advanceClip = () => {
-    if (playlist.length <= 1) {
-      const vid = videoRef.current;
-      if (vid) {
-        vid.currentTime = 0;
-        void vid.play().catch(() => {});
-      }
-      return;
-    }
-    setClipIndex((prev) => (prev + 1) % playlist.length);
-  };
-
-  return (
-    <div
-      ref={containerRef}
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#02040a]"
-      aria-hidden="true"
-    >
-      <video
-        ref={videoRef}
-        src={`${src}?v=3dhd2`}
-        autoPlay
-        muted
-        playsInline
-        loop={playlist.length === 1}
-        preload="metadata"
-        onEnded={advanceClip}
-        onError={advanceClip}
-        className="h-full w-full object-cover opacity-88 contrast-[1.03] saturate-[1.06]"
-      />
-      {/* Readability contrast veil so text, tabs, and cards remain sharp */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#02040a]/54 via-[#02040a]/38 to-[#02040a]/60" />
-    </div>
-  );
-}
 
 const MULTICOLOR_GRADIENTS: Record<BackdropVariant, string> = {
   global:
@@ -365,14 +259,146 @@ function MultiColorSectionBackdrop({
   );
 }
 
-export function CinematicSectionBackdrop({ variant }: { variant: BackdropVariant }) {
+function HomeSectionVideoLayer({
+  variant,
+  video,
+}: {
+  variant: BackdropVariant;
+  video: HomeSectionVideoAssignment;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+
+  const src = formatHeroVideoAssetUrl(video.videoUrl);
+  const poster = formatHeroVideoAssetUrl(video.posterUrl);
+
+  useEffect(() => {
+    setReady(false);
+  }, [src]);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.playsInline = true;
+
+    const tryPlay = () => {
+      vid.muted = true;
+      void vid.play().catch(() => {});
+    };
+
+    if (vid.readyState >= 2) {
+      setReady(true);
+    }
+    tryPlay();
+
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          tryPlay();
+        }
+      },
+      { threshold: 0, rootMargin: '260px 0px' },
+    );
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [src]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#02050E]"
+      aria-hidden="true"
+    >
+      {/* Mobile: unzoomed full-width video anchored at the very top of the section; Desktop: full-bleed cover */}
+      <div className="relative w-full aspect-video overflow-hidden bg-[#02050E] md:absolute md:inset-0 md:h-full md:aspect-auto">
+        {poster && (
+          <img
+            src={poster}
+            alt=""
+            referrerPolicy="no-referrer"
+            className={`absolute inset-0 h-full w-full object-contain object-top md:object-cover md:object-center transition-opacity duration-500 ${
+              ready ? 'opacity-20' : 'opacity-70'
+            }`}
+          />
+        )}
+        <video
+          ref={videoRef}
+          key={src}
+          src={src}
+          poster={poster || undefined}
+          autoPlay
+          loop
+          muted
+          playsInline
+          disablePictureInPicture
+          preload="auto"
+          data-testid={`home-section-video-${variant}`}
+          data-video-src={video.videoUrl}
+          onLoadedData={() => setReady(true)}
+          onCanPlay={(e) => {
+            setReady(true);
+            e.currentTarget.muted = true;
+            e.currentTarget.play().catch(() => {});
+          }}
+          onPlaying={() => setReady(true)}
+          className={`absolute inset-0 h-full w-full object-contain object-top md:object-cover md:object-center contrast-[1.06] saturate-[1.08] transition-opacity duration-500 ${
+            ready ? 'opacity-85 md:opacity-72' : 'opacity-0'
+          }`}
+        />
+        {/* Smooth mobile bottom fade into #02050E; balanced full-bleed scrim on desktop */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#02050E]/28 via-[#02050E]/38 to-[#02050E] md:from-[#02050E]/74 md:via-[#020612]/58 md:to-[#02050E]/78" />
+      </div>
+      <div
+        className="absolute inset-x-0 top-0 h-px opacity-55"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent 6%, rgba(34,211,238,0.5) 50%, transparent 94%)',
+        }}
+      />
+    </div>
+  );
+}
+
+export function CinematicSectionBackdrop({
+  variant,
+  homeSectionVideo,
+}: {
+  variant: BackdropVariant;
+  homeSectionVideo?: HomeSectionVideoAssignment | null;
+}) {
   const { config, reducedMotion } = useSite();
   const themeEngine = useOptionalThemeEngine();
+  const websiteTheme = useOptionalWebsiteTheme();
+
+  // Animated Pro View renders one continuous global Rainbow Multi-Color Fluid Glow canvas across all pages
+  if (websiteTheme?.effectiveThemeId === 'animated-pro-view') {
+    return null;
+  }
+
   const dt = config.designTheme;
   const bgMode = dt.backgroundMode || 'real';
 
   const activeThemeId = themeEngine?.activeThemeId || 'original';
   const customBgMode = themeEngine?.activePrefs.background.mode || 'theme-default';
+
+  // When Video Theme is active on the Home page, each lower section renders its own distinct existing video
+  if (
+    variant !== 'global' &&
+    homeSectionVideo?.videoUrl &&
+    shouldPlayThemeVideoOnSurface('home-section')
+  ) {
+    return <HomeSectionVideoLayer variant={variant} video={homeSectionVideo} />;
+  }
 
   // When a non-original Dynamic Theme or custom Background Studio mode is active,
   // let GlobalThemeBackdrop own the cohesive full-site canvas and keep section transitions sleek & harmonious.
@@ -444,8 +470,28 @@ export function CinematicSectionBackdrop({ variant }: { variant: BackdropVariant
     return <MultiColorSectionBackdrop variant={variant} animOn={animOn} />;
   }
 
-  if (bgMode === 'video') {
-    return <VideoSectionBackdrop variant={variant} />;
+  if (bgMode === 'video' && !shouldPlayThemeVideoOnSurface('section-backdrop')) {
+    const isGlobalSection = variant === 'global';
+    return (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#02040a]" aria-hidden="true">
+        <div
+          className="absolute inset-0"
+          style={{
+            background: isGlobalSection
+              ? 'linear-gradient(180deg, #02040a 0%, #050d1e 55%, #02040a 100%)'
+              : 'radial-gradient(circle at 20% 18%, rgba(6,182,212,0.10), transparent 48%), linear-gradient(170deg, #02040a 0%, #061124 55%, #02040a 100%)',
+          }}
+        />
+        {!isGlobalSection && (
+          <div
+            className="absolute inset-x-0 top-0 h-px opacity-45"
+            style={{
+              background: 'linear-gradient(90deg, transparent 6%, rgba(34,211,238,0.45) 50%, transparent 94%)',
+            }}
+          />
+        )}
+      </div>
+    );
   }
 
   const isGlobal = variant === 'global';
@@ -737,16 +783,75 @@ export function ScrollReveal({
     config.designTheme.animations.scrollReveals &&
     !reducedMotion;
 
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(!active);
+
+  useEffect(() => {
+    if (!active) {
+      setVisible(true);
+      return;
+    }
+
+    const node = ref.current;
+    if (!node) {
+      setVisible(true);
+      return;
+    }
+
+    const checkVisible = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.top <= window.innerHeight + 140 && rect.bottom >= -140) {
+        setVisible(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (checkVisible()) return;
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setVisible(true);
+            observer?.disconnect();
+          }
+        },
+        { threshold: 0, rootMargin: '120px 0px' },
+      );
+      observer.observe(node);
+    }
+
+    const onScroll = () => {
+      if (checkVisible()) {
+        window.removeEventListener('scroll', onScroll);
+        observer?.disconnect();
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const safetyTimer = window.setTimeout(() => {
+      checkVisible();
+    }, 650);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(safetyTimer);
+    };
+  }, [active]);
+
   if (!active) {
     return <div className={className}>{children}</div>;
   }
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.55, delay, ease: [0.16, 1, 0.3, 1] }}
+      ref={ref}
+      initial={visible ? false : { opacity: 0, y: 18 }}
+      animate={visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+      transition={{ duration: 0.45, delay: Math.min(delay, 0.16), ease: [0.16, 1, 0.3, 1] }}
       className={className}
     >
       {children}

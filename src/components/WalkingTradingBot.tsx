@@ -139,7 +139,7 @@ export function WalkingTradingBot({
         title={assistantName}
         whileHover={animOn ? { scale: 1.07, y: -2 } : undefined}
         whileTap={animOn ? { scale: 0.95 } : undefined}
-        className="pointer-events-auto group relative flex h-[116px] w-[124px] sm:h-[126px] sm:w-[136px] items-center justify-center bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl"
+        className="pointer-events-auto group relative flex h-[56px] w-[60px] sm:h-[126px] sm:w-[136px] items-center justify-center bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl"
       >
         {/* Subtle cyan ground aura */}
         <motion.span
@@ -153,7 +153,7 @@ export function WalkingTradingBot({
               : undefined
           }
           transition={{ duration: isWalking ? 0.55 : 2.6, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 h-3 w-20 rounded-full bg-cyan-400/45 blur-[5px]"
+          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 h-2 w-12 sm:h-3 sm:w-20 rounded-full bg-cyan-400/45 blur-[5px]"
         />
 
         {/* Animated 3D-Shaded Articulated Trading Robot SVG */}
@@ -566,6 +566,7 @@ export function WalkingTradingBot({
                 height="5.5"
                 rx="0.6"
                 fill="#10B981"
+                initial={{ height: 5.5, y: 18 }}
                 animate={animOn ? { height: [5.5, 7, 5.5], y: [18, 16.5, 18] } : undefined}
                 transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
               />
@@ -579,6 +580,7 @@ export function WalkingTradingBot({
                 height="5"
                 rx="0.6"
                 fill="#F43F5E"
+                initial={{ height: 5, y: 16 }}
                 animate={animOn ? { height: [5, 3.8, 5], y: [16, 17.2, 16] } : undefined}
                 transition={{ duration: 1.9, repeat: Infinity, ease: 'easeInOut' }}
               />
@@ -592,6 +594,7 @@ export function WalkingTradingBot({
                 height="7.5"
                 rx="0.6"
                 fill="#34D399"
+                initial={{ height: 7.5, y: 12 }}
                 animate={animOn ? { height: [7.5, 9.5, 7.5], y: [12, 10, 12] } : undefined}
                 transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
               />
@@ -609,6 +612,7 @@ export function WalkingTradingBot({
                 height="7.5"
                 rx="0.6"
                 fill="#10B981"
+                initial={{ height: 7.5, y: 7.5 }}
                 animate={animOn ? { height: [7.5, 10.2, 6.5, 7.5], y: [7.5, 5.2, 8.5, 7.5] } : undefined}
                 transition={{ duration: 1.15, repeat: Infinity, ease: 'easeInOut' }}
               />
@@ -656,7 +660,7 @@ export function WalkingTradingBot({
 
         {/* Online Green Indicator Dot */}
         <span
-          className="absolute top-2.5 right-3 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-[#030712] bg-emerald-400 shadow-[0_0_8px_#34d399]"
+          className="absolute top-1 right-1.5 sm:top-2.5 sm:right-3 z-20 flex h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 items-center justify-center rounded-full border-2 border-[#030712] bg-emerald-400 shadow-[0_0_8px_#34d399]"
           aria-hidden="true"
         />
       </motion.button>

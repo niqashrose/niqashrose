@@ -1,534 +1,1071 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
-  ArrowRight,
-  Calendar,
+  AlertCircle,
+  ArrowLeft,
+  ArrowUpRight,
+  Bot,
+  BriefcaseBusiness,
   Check,
-  CheckCircle2,
-  Copy,
-  Download,
-  ExternalLink,
-  Layers,
+  ChevronDown,
+  Expand,
+  GraduationCap,
+  Loader2,
   Share2,
   ShieldAlert,
-  ShieldCheck,
   Smartphone,
+  Sparkles,
+  Star,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
-import { AppShowcase3D, type ShowcaseAppId } from '../components/three/AppShowcase3D';
-import { ErrorBoundary } from '../components/ErrorBoundary';
+type ShowcaseAppId =
+  | 'signals'
+  | 'trading-bot'
+  | 'academy'
+  | 'rose-ai-studio'
+  | 'rose-ai-business';
+import { useAndroidApkStatus } from '../components/AndroidAppDownloadButton';
+import { AppScreenshotLightbox } from '../components/app-share/AppScreenshotLightbox';
+import { AppShareSection, AppSocialSection } from '../components/app-share/AppShareHub';
+import { IPhone17VideoShowcase } from '../components/app-share/IPhone17VideoShowcase';
+import { AnimatedDownloadCta } from '../components/app-share/AnimatedDownloadCta';
+import { AppHeroBackdropEffects } from '../components/app-share/AppHeroBackdropEffects';
+import { AppInteractiveShowcase } from '../components/app-share/AppInteractiveShowcase';
+import { resolveAppThemePreset } from '../components/app-share/appThemeLogic';
+import {
+  resolveBespokeAppStudioImage,
+  resolveRichAppGallery,
+} from '../components/app-share/appVisualAssets';
+import {
+  buildAppShareUrl,
+  getAllCatalogApps,
+  resolveAppFromConfig,
+  type AppCatalogEntry,
+} from '../utils/appCatalog';
 
-export function AppLandingPage({ appId }: { appId: ShowcaseAppId }) {
-  const { config, reducedMotion, navigate, trackAppDownloadClick } = useSite();
-  const [copied, setCopied] = useState(false);
+function AppEmblemIcon({ id, className }: { id: string; className?: string }) {
+  if (id === 'trading-bot') return <Bot className={className} />;
+  if (id === 'academy') return <GraduationCap className={className} />;
+  if (id === 'rose-ai-studio') return <Sparkles className={className} />;
+  if (id === 'rose-ai-business') return <BriefcaseBusiness className={className} />;
+  return <Smartphone className={className} />;
+}
 
-  const appData =
-    appId === 'signals'
-      ? {
-          eyebrow: 'Official Mobile Signals Platform',
-          title: config.signalsApp.title,
-          subtitle: config.signalsApp.subtitle,
-          description: config.signalsApp.description,
-          apkUrl: config.signalsApp.androidApkUrl,
-          iosUrl: config.signalsApp.iosAppUrl,
-          webUrl: '',
-          demoVideoUrl: config.signalsApp.demoVideoUrl,
-          backgroundVideoUrl: config.signalsApp.backgroundVideoUrl,
-          showcaseImageUrl: config.signalsApp.showcaseImageUrl,
-          screenshots: config.signalsApp.screenshots,
-          comingSoon: config.signalsApp.comingSoon,
-          apkEnabled: config.signalsApp.apkEnabled,
-          version: config.signalsApp.version,
-          releaseDate: config.signalsApp.releaseDate,
-          releaseNotes: config.signalsApp.releaseNotes,
-          minAndroidVersion: config.signalsApp.minAndroidVersion,
-          apkFilename: config.signalsApp.apkFilename,
-          apkFileSize: config.signalsApp.apkFileSize,
-          canonicalSlug: config.signalsApp.canonicalSlug || '/apps/signals',
-          features: config.signalsApp.features,
-          installSteps: config.signalsApp.installSteps,
-          riskNotice: '',
-          courses: [],
-        }
-      : appId === 'trading-bot'
-        ? {
-            eyebrow: 'Algorithmic Automation & Risk Guardrails',
-            title: config.tradingBot.title,
-            subtitle: config.tradingBot.subtitle,
-            description: config.tradingBot.description,
-            apkUrl: config.tradingBot.androidUrl,
-            iosUrl: config.tradingBot.iosUrl,
-            webUrl: config.tradingBot.webAppUrl,
-            demoVideoUrl: config.tradingBot.demoVideoUrl,
-            backgroundVideoUrl: config.tradingBot.backgroundVideoUrl,
-            showcaseImageUrl: config.tradingBot.showcaseImageUrl,
-            screenshots: config.tradingBot.screenshots,
-            comingSoon: config.tradingBot.comingSoon,
-            apkEnabled: config.tradingBot.apkEnabled,
-            version: config.tradingBot.version,
-            releaseDate: config.tradingBot.releaseDate,
-            releaseNotes: config.tradingBot.releaseNotes,
-            minAndroidVersion: config.tradingBot.minAndroidVersion,
-            apkFilename: config.tradingBot.apkFilename,
-            apkFileSize: config.tradingBot.apkFileSize,
-            canonicalSlug: config.tradingBot.canonicalSlug || '/apps/trading-bot',
-            features: config.tradingBot.capabilities,
-            installSteps: config.tradingBot.installSteps,
-            riskNotice: config.tradingBot.riskNotice,
-            courses: [],
-          }
-        : {
-            eyebrow: 'Structured Cryptocurrency Education Suite',
-            title: config.academy.title,
-            subtitle: config.academy.subtitle,
-            description: config.academy.description,
-            apkUrl: config.academy.androidApkUrl || config.academy.appUrl,
-            iosUrl: config.academy.iosAppUrl,
-            webUrl: config.academy.platformUrl,
-            demoVideoUrl: config.academy.demoVideoUrl,
-            backgroundVideoUrl: config.academy.backgroundVideoUrl,
-            showcaseImageUrl: config.academy.showcaseImageUrl,
-            screenshots: config.academy.screenshots,
-            comingSoon: config.academy.comingSoon,
-            apkEnabled: config.academy.apkEnabled,
-            version: config.academy.version,
-            releaseDate: config.academy.releaseDate,
-            releaseNotes: config.academy.releaseNotes,
-            minAndroidVersion: config.academy.minAndroidVersion,
-            apkFilename: config.academy.apkFilename,
-            apkFileSize: config.academy.apkFileSize,
-            canonicalSlug: config.academy.canonicalSlug || '/apps/academy',
-            features: config.academy.features,
-            installSteps: config.academy.installSteps,
-            riskNotice: '',
-            courses: config.academy.courses,
-          };
+function SafeAppImage({
+  src,
+  alt,
+  fallbackLabel,
+  fallbackAppId,
+  accentHex = '#F5D77F',
+  className,
+  loading = 'eager',
+}: {
+  src: string;
+  alt: string;
+  fallbackLabel: string;
+  fallbackAppId: string;
+  accentHex?: string;
+  className?: string;
+  loading?: 'eager' | 'lazy';
+}) {
+  const [failed, setFailed] = useState(false);
 
-  const rawApkUrl = (appData.apkUrl || '').trim();
-  const isExternalApkUrl = /^https?:\/\//i.test(rawApkUrl);
-  const isLocalApkUrl = rawApkUrl.startsWith('/uploads/');
-  const canDownloadApk = Boolean(
-    !appData.comingSoon && appData.apkEnabled && (isExternalApkUrl || isLocalApkUrl),
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <div
+        style={{ color: accentHex }}
+        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#12100B] via-[#070709] to-[#15120C] ${className || ''}`}
+      >
+        <div
+          style={{ borderColor: `${accentHex}55` }}
+          className="flex h-11 w-11 items-center justify-center rounded-xl border bg-[#0E0D0A]"
+        >
+          <AppEmblemIcon id={fallbackAppId} className="h-5 w-5" />
+        </div>
+        <span className="px-3 text-center font-display text-xs font-semibold text-white/90">
+          {fallbackLabel}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      loading={loading}
+      onError={() => setFailed(true)}
+      className={className}
+    />
   );
-  const officialDownloadHref = `/api/download/apk/${appId}`;
-  const shareUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}${appData.canonicalSlug}` : appData.canonicalSlug;
-  const shareText = `${appData.title} — ${appData.subtitle}`;
+}
 
-  const handleCopyShare = async () => {
+export function AppLandingPage({
+  appId,
+  slug,
+}: {
+  appId?: ShowcaseAppId;
+  slug?: string;
+}) {
+  const { config, reducedMotion, navigate, trackAppDownloadClick } = useSite();
+  const serverApkStatus = useAndroidApkStatus();
+  const [remoteApp, setRemoteApp] = useState<AppCatalogEntry | null>(null);
+  const [remoteChecked, setRemoteChecked] = useState(false);
+  const [remoteClicks, setRemoteClicks] = useState<number>(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [downloadState, setDownloadState] = useState<'idle' | 'checking' | 'error'>('idle');
+  const [downloadError, setDownloadError] = useState<string>('');
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const lookupKey = slug || appId || 'signals';
+
+  const localApp = useMemo(
+    () => resolveAppFromConfig(config, lookupKey),
+    [config, lookupKey],
+  );
+
+  useEffect(() => {
+    setDownloadState('idle');
+    setDownloadError('');
+    setLightboxIndex(null);
+    setDetailsOpen(false);
+
+    if (localApp) {
+      setRemoteApp(null);
+      setRemoteChecked(true);
+      return;
+    }
+    let active = true;
+    setRemoteChecked(false);
+    fetch(`/api/apps/${encodeURIComponent(lookupKey)}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.app) {
+          setRemoteApp(data.app as AppCatalogEntry);
+          setRemoteClicks(Number(data.app.downloadClicks || 0));
+        } else {
+          setRemoteApp(null);
+        }
+        setRemoteChecked(true);
+      })
+      .catch(() => {
+        if (active) {
+          setRemoteApp(null);
+          setRemoteChecked(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [localApp, lookupKey]);
+
+  const app = localApp || remoteApp;
+  const allApps = useMemo(
+    () => getAllCatalogApps(config).filter((entry) => entry.visible),
+    [config],
+  );
+
+  if (!app && !remoteChecked) {
+    return (
+      <div className="flex min-h-[70vh] w-full flex-col items-center justify-center bg-[#050507] px-2 sm:px-6 py-16 text-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[#F5D77F]" />
+        <p className="mt-3 text-sm text-[#C9C2B0]">Loading app…</p>
+      </div>
+    );
+  }
+
+  if (!app) {
+    return (
+      <div className="min-h-[75vh] w-full bg-[#050507] px-2 sm:px-6 py-20 text-center">
+        <div className="mx-auto max-w-lg space-y-5 rounded-3xl border border-[#D4AF37]/25 bg-[#0D0B08]/95 p-7 sm:p-10">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D4AF37]/35 bg-[#15110A] text-[#F5D77F]">
+            <Smartphone className="h-6 w-6" />
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            App Not Found
+          </h1>
+          <p className="text-sm sm:text-base text-[#C9C2B0]">
+            Choose one of our official Trade With Rose apps below.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+            {allApps.map((entry) => (
+              <button
+                key={entry.slug}
+                type="button"
+                onClick={() => navigate(entry.sharePath)}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#D4AF37]/30 bg-[#14100A] px-4 py-2 text-sm font-semibold text-[#F5D77F] transition hover:border-[#F5D77F] cursor-pointer"
+              >
+                <span>{entry.title}</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const preset = resolveAppThemePreset(app.id || app.slug);
+  const bespokeStudioImage = resolveBespokeAppStudioImage(app);
+  const galleryImages = resolveRichAppGallery(app);
+
+  const serverAppEntry = app.builtinShowcaseId
+    ? serverApkStatus.apps[app.builtinShowcaseId]
+    : undefined;
+  const rawApkUrl = app.apkUrl.trim();
+  const isExternalHttpsApk = /^https:\/\//i.test(rawApkUrl);
+  const canDownloadApk = Boolean(
+    serverAppEntry?.ready || (!app.comingSoon && app.apkEnabled && isExternalHttpsApk),
+  );
+
+  const effectiveVersion = app.version || serverAppEntry?.version || '';
+  const effectiveApkSize = app.apkFileSize || serverAppEntry?.fileSize || '';
+  const realDownloadClicks = Math.max(
+    Number(serverAppEntry?.downloadClicks || 0),
+    remoteClicks,
+  );
+  const downloadHref = app.isBuiltin
+    ? `/api/download/apk/${app.id}`
+    : isExternalHttpsApk
+      ? rawApkUrl
+      : '';
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const shareUrl = origin ? buildAppShareUrl(origin, app.sharePath) : app.sharePath;
+  const previewCover = app.socialImageUrl || bespokeStudioImage || app.coverImage;
+
+  const handlePrimaryDownload = async () => {
+    if (!canDownloadApk || !downloadHref) {
+      setDownloadState('error');
+      setDownloadError(
+        !app.apkEnabled
+          ? 'Downloads for this app are temporarily paused.'
+          : 'This Android package is not published yet. Please check back soon.',
+      );
+      return;
+    }
+
+    setDownloadError('');
+    setDownloadState('checking');
+
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+      if (app.isBuiltin) {
+        const statusRes = await fetch('/api/download/apk/status', { cache: 'no-store' });
+        if (statusRes.ok) {
+          const payload = (await statusRes.json()) as {
+            apps?: Record<string, { ready?: boolean }>;
+          };
+          const entry = payload?.apps?.[app.id];
+          if (entry && entry.ready === false) {
+            setDownloadState('error');
+            setDownloadError('The download package is currently unavailable. Please try again.');
+            return;
+          }
+        }
+        void trackAppDownloadClick(app.id as ShowcaseAppId);
+      }
+
+      const anchor = document.createElement('a');
+      anchor.href = downloadHref;
+      anchor.rel = 'noopener noreferrer';
+      anchor.target = '_blank';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+
+      setDownloadState('idle');
     } catch {
-      // Clipboard blocked
+      setDownloadState('error');
+      setDownloadError('Unable to reach the download server. Please check your connection.');
     }
   };
 
-  return (
-    <div className="min-h-screen">
-      {/* FULL-SCREEN CINEMATIC LANDING HERO */}
-      <section className="relative overflow-hidden border-b border-slate-800/80 py-14 sm:py-20">
-        {appData.backgroundVideoUrl ? (
-          <div className="absolute inset-0">
-            <video
-              src={appData.backgroundVideoUrl}
-              autoPlay
-              loop
-              muted
-              playsInline
-              poster={appData.showcaseImageUrl}
-              className="h-full w-full object-cover opacity-35"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#030712]/80 via-[#030712]/70 to-[#030712]" />
-          </div>
-        ) : (
-          <div className="absolute inset-0 bg-futuristic-mesh opacity-95" aria-hidden="true" />
-        )}
+  const scrollToShare = () => {
+    const el = document.getElementById('share-this-app');
+    if (el) el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
 
-        <div className="relative z-10 w-full px-3 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-            {/* Left Copy & Official Downloads */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="flex flex-wrap items-center gap-3 text-sm font-mono-tabular">
-                <span className="font-semibold uppercase tracking-widest text-cyan-300">
-                  {appData.eyebrow}
-                </span>
-                <span className="text-slate-600">•</span>
-                <span className="text-slate-300">v{appData.version || '1.0.0'}</span>
-                {appData.apkFileSize && (
-                  <>
-                    <span className="text-slate-600">•</span>
-                    <span className="text-slate-300">{appData.apkFileSize}</span>
-                  </>
-                )}
-              </div>
+  const openStudioImageInLightbox = (imgUrl: string) => {
+    const idx = galleryImages.indexOf(imgUrl);
+    setLightboxIndex(idx >= 0 ? idx : 0);
+  };
 
-              <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.08]">
-                {appData.title}
-              </h1>
+  const specItems = [
+    effectiveVersion ? { label: 'Version', value: `v${effectiveVersion}`, mono: true } : null,
+    effectiveApkSize ? { label: 'Size', value: effectiveApkSize, mono: true } : null,
+    app.category ? { label: 'Category', value: app.category, mono: false } : null,
+    app.minAndroidVersion
+      ? {
+          label: 'Platform',
+          value: [app.minAndroidVersion, app.iosUrl ? 'iOS' : '', app.webUrl ? 'Web' : '']
+            .filter(Boolean)
+            .join(' · '),
+          mono: false,
+        }
+      : null,
+    app.releaseDate ? { label: 'Released', value: app.releaseDate, mono: true } : null,
+  ]
+    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    .slice(0, 5);
 
-              <p className="text-lg sm:text-xl font-medium text-cyan-200">{appData.subtitle}</p>
-              <p className="text-base sm:text-lg leading-relaxed text-slate-300">
-                {appData.description}
-              </p>
+  const hasExtraDetails = Boolean(
+    app.installSteps.length > 0 ||
+      app.releaseNotes ||
+      (app.id === 'academy' && app.courses.length > 0) ||
+      app.demoVideoUrl ||
+      (app.description && app.description !== app.shortDescription),
+  );
 
-              {/* Primary Download Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                {canDownloadApk ? (
-                  <a
-                    href={officialDownloadHref}
-                    target={isExternalApkUrl ? '_blank' : undefined}
-                    rel={isExternalApkUrl ? 'noopener noreferrer' : undefined}
-                    onClick={() => trackAppDownloadClick(appId)}
-                    className="twr-btn-primary inline-flex min-h-[48px] items-center gap-2.5 px-6 py-3 text-sm sm:text-base font-semibold text-white shadow-lg cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Download Android APK</span>
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    className="twr-radius inline-flex min-h-[48px] items-center gap-2.5 border border-slate-700 bg-slate-900/90 px-6 py-3 text-sm sm:text-base font-semibold text-slate-300 cursor-not-allowed"
-                  >
-                    <Smartphone className="h-4 w-4 text-cyan-300" />
-                    <span>
-                      {appData.comingSoon
-                        ? 'Android APK · Coming Soon'
-                        : !appData.apkEnabled
-                          ? 'APK Downloads Paused'
-                          : 'Android APK Pending Release'}
-                    </span>
-                  </button>
-                )}
+  const otherApps = allApps.filter((entry) => entry.slug !== app.slug);
+  const heroSummary = app.shortDescription || app.description;
 
-                {appData.iosUrl ? (
-                  <a
-                    href={appData.iosUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => trackAppDownloadClick(appId)}
-                    className="twr-radius inline-flex min-h-[48px] items-center gap-2 border border-slate-700 bg-[#0A1328] px-5 py-3 text-sm sm:text-base font-semibold text-white hover:border-cyan-400/60"
-                  >
-                    <span>iOS App Store</span>
-                    <ExternalLink className="h-4 w-4 text-cyan-300" />
-                  </a>
-                ) : (
-                  <span className="twr-radius inline-flex min-h-[48px] items-center gap-2 border border-slate-800 bg-[#070E20] px-5 py-3 text-sm sm:text-base font-medium text-slate-400">
-                    iOS App Store · Coming Soon
-                  </span>
-                )}
+  const isEditorial = preset.displayFontStyle === 'editorial-serif';
+  const headlineFont = isEditorial
+    ? { fontFamily: '"Playfair Display", Georgia, serif', textWrap: 'balance' as const }
+    : { textWrap: 'balance' as const };
 
-                {appData.webUrl && (
-                  <a
-                    href={appData.webUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => trackAppDownloadClick(appId)}
-                    className="twr-radius inline-flex min-h-[48px] items-center gap-2 border border-blue-500/40 bg-blue-600/15 px-5 py-3 text-sm sm:text-base font-semibold text-cyan-200 hover:bg-blue-600/25"
-                  >
-                    <span>Open Web Portal</span>
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                )}
-              </div>
+  const isMonumental = preset.layoutMode === 'monumental-command';
+  const isReversedAtelier = preset.layoutMode === 'creative-atelier';
+  const isOmnichannel = preset.layoutMode === 'omnichannel-bento';
+  const isEditorialBroadsheet = preset.layoutMode === 'editorial-broadsheet';
 
-              {/* Android Official-Source Verification Notice */}
-              <div className="twr-radius border border-slate-800 bg-[#081024]/85 p-4 text-sm leading-relaxed text-slate-300 flex items-start gap-3">
-                <ShieldCheck className="h-5 w-5 text-cyan-300 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-semibold text-white">Official Source Verification:</span> Only install Trade
-                  With Rose APK packages directly from this official verified domain ({appData.canonicalSlug}). Minimum{' '}
-                  <span className="text-cyan-200 font-medium">{appData.minAndroidVersion}</span>.
-                </div>
-              </div>
+  const omnichannelPlatforms = [
+    'WhatsApp Business',
+    'Instagram DMs',
+    'Facebook Pages',
+    'TikTok Comments',
+    'Discord Servers',
+  ];
 
-              {/* Social Sharing Bar */}
-              <div className="pt-2 space-y-2.5">
-                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-400">
-                  <Share2 className="h-4 w-4 text-cyan-300" />
-                  <span>Share Official App Page</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="twr-radius border border-slate-800 bg-[#0A1328] px-3.5 py-2 text-sm font-medium text-slate-200 hover:border-cyan-400/50"
-                  >
-                    WhatsApp
-                  </a>
-                  <a
-                    href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="twr-radius border border-slate-800 bg-[#0A1328] px-3.5 py-2 text-sm font-medium text-slate-200 hover:border-cyan-400/50"
-                  >
-                    Telegram
-                  </a>
-                  <a
-                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="twr-radius border border-slate-800 bg-[#0A1328] px-3.5 py-2 text-sm font-medium text-slate-200 hover:border-cyan-400/50"
-                  >
-                    X / Twitter
-                  </a>
-                  <a
-                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="twr-radius border border-slate-800 bg-[#0A1328] px-3.5 py-2 text-sm font-medium text-slate-200 hover:border-cyan-400/50"
-                  >
-                    Facebook
-                  </a>
-                  <button
-                    type="button"
-                    onClick={handleCopyShare}
-                    className="twr-radius inline-flex items-center gap-1.5 border border-slate-800 bg-[#0A1328] px-3.5 py-2 text-sm font-medium text-cyan-300 hover:border-cyan-400/50 cursor-pointer"
-                  >
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    <span>{copied ? 'Link Copied' : 'Copy Official URL'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+  const renderHeroIdentityBlock = (centered = false) => (
+    <div className={`space-y-5 ${centered ? 'mx-auto max-w-3xl text-center' : ''}`}>
+      <div className={`flex items-center gap-4 ${centered ? 'justify-center text-left' : ''}`}>
+        <motion.div
+          whileHover={reducedMotion ? undefined : { scale: 1.05, rotate: -2 }}
+          transition={{ duration: 0.2 }}
+          style={{
+            borderColor: `${preset.accentPrimary}66`,
+            backgroundColor: preset.surfaceBg,
+            boxShadow: `0 12px 34px -12px ${preset.accentPrimary}66`,
+          }}
+          className="h-16 w-16 sm:h-[76px] sm:w-[76px] shrink-0 overflow-hidden rounded-2xl border"
+        >
+          <SafeAppImage
+            src={app.iconImage}
+            alt={`${app.title} icon`}
+            fallbackLabel={app.title}
+            fallbackAppId={app.id}
+            accentHex={preset.accentPrimary}
+            className="h-full w-full object-cover"
+          />
+        </motion.div>
 
-            {/* Right Interactive 3D Smartphone Showcase */}
-            <div className="lg:col-span-6">
-              <ErrorBoundary
-                silentFallback={
-                  <div className="relative h-[420px] sm:h-[480px] overflow-hidden rounded-3xl border border-slate-800 bg-[#071124]">
-                    <img
-                      src={appData.showcaseImageUrl}
-                      alt={`Trade With Rose ${appId} preview`}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                }
-              >
-                <AppShowcase3D
-                  appId={appId}
-                  version={appData.version}
-                  fallbackImageUrl={appData.showcaseImageUrl}
-                  reducedMotion={reducedMotion}
-                />
-              </ErrorBoundary>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* RISK NOTICE BANNER (TRADING BOT) */}
-      {appData.riskNotice && (
-        <section className="border-b border-slate-800/80 bg-[#060C1C]">
-          <div className="w-full px-3 py-5 sm:px-6 lg:px-8 flex items-start gap-3 text-base text-amber-100/90">
-            <ShieldAlert className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-            <p className="leading-relaxed">
-              <span className="font-semibold text-white">Risk Disclosure: </span>
-              {appData.riskNotice}
-            </p>
-          </div>
-        </section>
-      )}
-
-      {/* VERSION INFO, CHANGELOG & INSTALLATION */}
-      <section className="twr-section-spacing border-b border-slate-800/80 bg-[#040917]">
-        <div className="w-full px-3 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12">
-          {/* Core Features */}
-          <div className="lg:col-span-7 space-y-6">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">
-                Core Capabilities
-              </p>
-              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold text-white">
-                Engineered for Mobile & Institutional Clarity
-              </h2>
-            </div>
-
-            <div className="grid gap-3.5">
-              {appData.features.map((feat) => (
-                <div
-                  key={feat}
-                  className="twr-card p-4 sm:p-5 flex items-start gap-3"
+        <div className="min-w-0">
+          <p
+            style={{ color: preset.accentPrimary }}
+            className="text-xs font-bold uppercase tracking-[0.2em]"
+          >
+            {app.eyebrow}
+          </p>
+          <h1
+            style={headlineFont}
+            className="mt-1 font-display text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.12]"
+          >
+            {app.title}
+          </h1>
+          <div className={`mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm ${preset.mutedTextClass}`}>
+            <span>{app.developer}</span>
+            <span aria-hidden="true">·</span>
+            <span>{app.category}</span>
+            {app.rating !== null && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  style={{ color: preset.accentPrimary }}
+                  className="inline-flex items-center gap-1 font-mono-tabular font-semibold"
                 >
-                  <CheckCircle2 className="h-5 w-5 text-cyan-300 shrink-0 mt-0.5" />
-                  <p className="text-base leading-relaxed text-slate-200">{feat}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Installation Instructions */}
-            <div className="pt-4 space-y-4">
-              <h3 className="font-display text-2xl font-bold text-white">
-                Android Installation Guide
-              </h3>
-              <ol className="space-y-3">
-                {appData.installSteps.map((step, index) => (
-                  <li key={step} className="twr-card p-4 sm:p-5 flex items-start gap-3.5">
-                    <span className="font-mono-tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600/20 border border-blue-500/30 text-sm font-bold text-cyan-300">
-                      0{index + 1}
-                    </span>
-                    <span className="text-base leading-relaxed text-slate-300">{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-
-          {/* Release Info & Changelog Card */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="twr-card p-6 sm:p-7 space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-wider text-cyan-300">
-                    Release Metadata
-                  </p>
-                  <h3 className="mt-1 font-display text-2xl font-bold text-white">
-                    Version {appData.version || '1.0.0'}
-                  </h3>
-                </div>
-                <Calendar className="h-5 w-5 text-cyan-300" />
-              </div>
-
-              <dl className="grid grid-cols-2 gap-4 text-base">
-                <div>
-                  <dt className="text-sm text-slate-400">Release Date</dt>
-                  <dd className="mt-1 font-mono-tabular font-medium text-white">
-                    {appData.releaseDate || 'Scheduled'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-slate-400">Min Android</dt>
-                  <dd className="mt-1 font-medium text-white">
-                    {appData.minAndroidVersion}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-slate-400">APK Package</dt>
-                  <dd className="mt-1 font-mono-tabular text-sm text-cyan-300 truncate">
-                    {appData.apkFilename || `${appId}.apk`}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-slate-400">Package Size</dt>
-                  <dd className="mt-1 font-mono-tabular font-medium text-white">
-                    {appData.apkFileSize || (canDownloadApk ? 'Verified Build' : 'Pending Upload')}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="border-t border-slate-800 pt-4 space-y-2">
-                <h4 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
-                  Update Release Notes
-                </h4>
-                <p className="text-base leading-relaxed text-slate-300 whitespace-pre-line">
-                  {appData.releaseNotes || 'Initial Trade With Rose architecture release.'}
-                </p>
-              </div>
-            </div>
-
-            {/* Optional Demo Video */}
-            {appData.demoVideoUrl && (
-              <div className="twr-card overflow-hidden">
-                <div className="border-b border-slate-800 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-cyan-300">
-                  Official App Walkthrough
-                </div>
-                <video
-                  src={appData.demoVideoUrl}
-                  controls
-                  playsInline
-                  poster={appData.showcaseImageUrl}
-                  className="w-full aspect-video bg-black"
-                />
-              </div>
+                  <Star className="h-3.5 w-3.5 fill-current" />
+                  {app.rating.toFixed(1)}
+                </span>
+              </>
+            )}
+            {realDownloadClicks > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono-tabular">
+                  {realDownloadClicks.toLocaleString()} downloads
+                </span>
+              </>
             )}
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* SCREENSHOTS GALLERY */}
-      {appData.screenshots && appData.screenshots.length > 0 && (
-        <section className="twr-section-spacing border-b border-slate-800/80 bg-[#030712]">
-          <div className="w-full px-3 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">
-                  Interface Gallery
-                </p>
-                <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold text-white">
-                  Application Visual Showcase
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/market')}
-                className="inline-flex items-center gap-2 text-base font-medium text-cyan-300 hover:text-cyan-200 cursor-pointer"
+      {app.subtitle && (
+        <p
+          style={{
+            backgroundImage: `linear-gradient(90deg, #FFFFFF 0%, ${preset.accentPrimary} 52%, ${preset.accentSecondary} 100%)`,
+          }}
+          className="font-display text-base sm:text-xl font-bold bg-clip-text text-transparent"
+        >
+          {app.subtitle}
+        </p>
+      )}
+
+      <p
+        className={`text-sm sm:text-base leading-relaxed ${preset.bodyTextClass} ${
+          centered ? 'mx-auto max-w-2xl' : 'max-w-xl'
+        }`}
+      >
+        {heroSummary}
+      </p>
+
+      {/* Omnichannel Channel Indicator for Business Manager */}
+      {isOmnichannel && (
+        <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium ${preset.mutedTextClass}`}>
+          <span style={{ color: preset.accentPrimary }} className="font-bold uppercase tracking-wider">
+            Connected Channels:
+          </span>
+          {omnichannelPlatforms.map((platform, idx) => (
+            <span key={platform} className="inline-flex items-center gap-2">
+              {idx > 0 && <span aria-hidden="true">/</span>}
+              <span className="text-white/90">{platform}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Animated Download CTA Block */}
+      <div className={centered ? 'flex justify-center' : ''}>
+        <AnimatedDownloadCta
+          preset={preset}
+          canDownload={canDownloadApk}
+          apkEnabled={app.apkEnabled}
+          downloadState={downloadState}
+          effectiveApkSize={effectiveApkSize}
+          iosUrl={app.iosUrl}
+          webUrl={app.webUrl}
+          reducedMotion={reducedMotion}
+          onPrimaryDownload={handlePrimaryDownload}
+          onSecondaryTrack={() => {
+            if (app.isBuiltin) void trackAppDownloadClick(app.id as ShowcaseAppId);
+          }}
+        />
+      </div>
+
+      {downloadState === 'error' && downloadError && (
+        <div
+          role="alert"
+          className={`flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-[#1B1206]/95 p-3 text-sm text-amber-200 ${
+            centered ? 'mx-auto max-w-lg text-left' : ''
+          }`}
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+          <span>{downloadError}</span>
+        </div>
+      )}
+
+      {app.riskNotice && (
+        <p
+          className={`flex items-start gap-2 text-xs leading-relaxed ${preset.mutedTextClass} ${
+            centered ? 'mx-auto max-w-2xl justify-center' : ''
+          }`}
+        >
+          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: preset.accentPrimary }} />
+          <span>{app.riskNotice}</span>
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <div
+      data-testid={`app-theme-${preset.variant}`}
+      style={{ backgroundColor: preset.pageBg }}
+      className="min-h-screen w-full overflow-x-clip text-[#F7F3E8]"
+    >
+      {/* 1. BESPOKE APP HERO (5 Distinct Architectures) */}
+      <section
+        style={{ borderColor: preset.borderHex }}
+        className="relative w-full overflow-hidden border-b"
+      >
+        {/* App-Specific Atmospheric Cover + Animated SVG/Motion Backdrop */}
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <SafeAppImage
+            src={bespokeStudioImage}
+            alt=""
+            fallbackLabel={app.title}
+            fallbackAppId={app.id}
+            accentHex={preset.accentPrimary}
+            className="h-full w-full object-cover opacity-20 scale-105"
+          />
+          <div
+            style={{
+              background: `linear-gradient(180deg, ${preset.pageBg}D9 0%, ${preset.pageBg}E6 65%, ${preset.pageBg} 100%)`,
+            }}
+            className="absolute inset-0"
+          />
+          <div className="absolute inset-0" style={{ background: preset.spotlightGradient }} />
+          <AppHeroBackdropEffects variant={preset.variant} reducedMotion={reducedMotion} />
+        </div>
+
+        <div className="relative z-10 w-full px-4 pt-5 pb-10 sm:px-6 sm:pt-8 sm:pb-14 lg:mx-auto lg:max-w-[1200px] lg:px-8">
+          {/* Quiet Top Bar Row */}
+          <div className="mb-6 sm:mb-8 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium transition hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-lg ${preset.mutedTextClass}`}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Home</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={scrollToShare}
+              style={{
+                borderColor: preset.borderHex,
+                backgroundColor: preset.surfaceBg,
+                color: preset.accentPrimary,
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold transition hover:brightness-125 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>Share App</span>
+            </button>
+          </div>
+
+          {/* Layout A: MONUMENTAL COMMAND (Trading Bot) */}
+          {isMonumental && (
+            <div className="space-y-10">
+              <motion.div
+                initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               >
-                <span>Open Live Crypto Market</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+                {renderHeroIdentityBlock(true)}
+              </motion.div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {appData.screenshots.map((shotUrl, idx) => (
-                <div key={`${shotUrl}-${idx}`} className="twr-card overflow-hidden">
-                  <img
-                    src={shotUrl}
-                    alt={`${appData.title} screenshot ${idx + 1}`}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="h-64 w-full object-cover"
+              <div className="grid items-center gap-8 lg:grid-cols-12">
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.08 }}
+                  style={{
+                    borderColor: preset.borderHex,
+                    backgroundColor: preset.surfaceBg,
+                  }}
+                  className="lg:col-span-7 group relative overflow-hidden rounded-2xl border shadow-[0_28px_70px_-24px_rgba(0,0,0,0.95)]"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden">
+                    <img
+                      src={bespokeStudioImage}
+                      alt={`${app.title} algorithmic execution core`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+                      <p
+                        style={{ color: preset.accentPrimary }}
+                        className="text-xs font-bold uppercase tracking-wider"
+                      >
+                        Automated Risk Perimeter
+                      </p>
+                      <p className="mt-1 text-sm sm:text-base font-semibold text-white">
+                        Non-custodial API routing with strict daily drawdown circuit breakers
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+
+                <div className="lg:col-span-5 flex items-center justify-center">
+                  <IPhone17VideoShowcase
+                    app={app}
+                    version={effectiveVersion}
+                    reducedMotion={reducedMotion}
+                    canDownload={canDownloadApk}
+                    onDownloadClick={handlePrimaryDownload}
+                    accentColor={preset.accentPrimary}
                   />
                 </div>
-              ))}
+              </div>
             </div>
-          </div>
-        </section>
-      )}
+          )}
 
-      {/* ACADEMY CURRICULUM TRACKS (WHEN ACADEMY APP) */}
-      {appId === 'academy' && appData.courses.length > 0 && (
-        <section className="twr-section-spacing bg-[#050B18]">
-          <div className="w-full px-3 sm:px-6 lg:px-8 space-y-8">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">
-                Structured Curriculum
-              </p>
-              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold text-white">
-                Academy Learning Tracks
-              </h2>
-            </div>
+          {/* Layout B: REVERSED CREATIVE ATELIER (Rose AI Studio) */}
+          {isReversedAtelier && (
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
+              <div className="lg:col-span-5 flex items-center justify-center lg:order-1 order-2">
+                <IPhone17VideoShowcase
+                  app={app}
+                  version={effectiveVersion}
+                  reducedMotion={reducedMotion}
+                  canDownload={canDownloadApk}
+                  onDownloadClick={handlePrimaryDownload}
+                  accentColor={preset.accentPrimary}
+                />
+              </div>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              {appData.courses.map((course) => (
-                <div key={course.id} className="twr-card p-6 space-y-4">
-                  <div className="flex items-center justify-between text-sm text-slate-400">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-300">
-                      <Layers className="h-4 w-4" />
-                      {course.level}
-                    </span>
-                    <span className="font-mono-tabular">{course.duration}</span>
-                  </div>
-                  <h3 className="font-display text-2xl font-bold text-white">{course.title}</h3>
-                  <p className="text-base leading-relaxed text-slate-300">{course.summary}</p>
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    {course.topics.map((topic) => (
-                      <span
-                        key={topic}
-                        className="rounded-md border border-slate-800 bg-[#060D1E] px-3 py-1.5 text-sm text-slate-300"
+              <motion.div
+                initial={reducedMotion ? false : { opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="lg:col-span-7 lg:order-2 order-1 space-y-6"
+              >
+                {renderHeroIdentityBlock(false)}
+
+                <div
+                  style={{
+                    borderColor: preset.borderHex,
+                    backgroundColor: preset.surfaceBg,
+                  }}
+                  className="overflow-hidden rounded-2xl border p-3 sm:p-4"
+                >
+                  <div className="flex flex-col sm:flex-row items-center gap-4">
+                    <div className="aspect-[16/9] w-full sm:w-52 shrink-0 overflow-hidden rounded-xl border border-white/10">
+                      <img
+                        src={bespokeStudioImage}
+                        alt="Rose AI Studio creative suite preview"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1 text-left">
+                      <p
+                        style={{ color: preset.accentPrimary }}
+                        className="text-xs font-bold uppercase tracking-wider"
                       >
-                        {topic}
-                      </span>
-                    ))}
+                        Multi-Modal AI Rendering
+                      </p>
+                      <p className="text-sm font-semibold text-white">
+                        Video, Character Models, Voice Cloning &amp; Cinema Timelines
+                      </p>
+                      <p className={`text-xs ${preset.mutedTextClass}`}>
+                        Switch modalities cleanly inside your portable creative workspace.
+                      </p>
+                    </div>
                   </div>
                 </div>
+              </motion.div>
+            </div>
+          )}
+
+          {/* Layout C: EDITORIAL BROADSHEET (Academy) */}
+          {isEditorialBroadsheet && (
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
+              <motion.div
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="lg:col-span-7 space-y-6"
+              >
+                {renderHeroIdentityBlock(false)}
+
+                <div
+                  style={{
+                    borderColor: preset.borderHex,
+                    backgroundColor: preset.surfaceBg,
+                  }}
+                  className="grid gap-4 rounded-2xl border p-4 sm:grid-cols-2"
+                >
+                  <div className="space-y-1">
+                    <span
+                      style={{ color: preset.accentPrimary }}
+                      className="text-xs font-bold uppercase tracking-wider"
+                    >
+                      Syllabus Approach
+                    </span>
+                    <p className="text-sm font-semibold text-white">
+                      Price Delivery &amp; Institutional Liquidity
+                    </p>
+                    <p className={`text-xs leading-relaxed ${preset.mutedTextClass}`}>
+                      Step-by-step chart methodology designed for repeatable precision.
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <span
+                      style={{ color: preset.accentPrimary }}
+                      className="text-xs font-bold uppercase tracking-wider"
+                    >
+                      Disciplined Journaling
+                    </span>
+                    <p className="text-sm font-semibold text-white">
+                      Structured Risk Before Capital Exposure
+                    </p>
+                    <p className={`text-xs leading-relaxed ${preset.mutedTextClass}`}>
+                      Every concept anchors invalidation, position sizing, and session discipline.
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              <div className="lg:col-span-5 flex items-center justify-center">
+                <IPhone17VideoShowcase
+                  app={app}
+                  version={effectiveVersion}
+                  reducedMotion={reducedMotion}
+                  canDownload={canDownloadApk}
+                  onDownloadClick={handlePrimaryDownload}
+                  accentColor={preset.accentPrimary}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Layout D & E: SPLIT TELEMETRY (Signals / Business / Custom) */}
+          {!isMonumental && !isReversedAtelier && (
+            !isEditorialBroadsheet && (
+              <div className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  className="lg:col-span-7"
+                >
+                  {renderHeroIdentityBlock(false)}
+                </motion.div>
+
+                <div className="lg:col-span-5 flex items-center justify-center">
+                  <IPhone17VideoShowcase
+                    app={app}
+                    version={effectiveVersion}
+                    reducedMotion={reducedMotion}
+                    canDownload={canDownloadApk}
+                    onDownloadClick={handlePrimaryDownload}
+                    accentColor={preset.accentPrimary}
+                  />
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      </section>
+
+      {/* 2. APP-SPECIFIC INTERACTIVE WORKFLOW & GENERATED STUDIO VISUAL SHOWCASE */}
+      <AppInteractiveShowcase
+        app={app}
+        preset={preset}
+        studioImage={bespokeStudioImage}
+        reducedMotion={reducedMotion}
+        onExpandImage={openStudioImageInLightbox}
+      />
+
+      {/* 3. COMPACT APP SPECS STRIP */}
+      {specItems.length > 0 && (
+        <section
+          style={{
+            backgroundColor: preset.pageBg,
+            borderColor: preset.borderHex,
+          }}
+          className="w-full border-b"
+        >
+          <div className="w-full px-4 py-4 sm:px-6 sm:py-5 lg:mx-auto lg:max-w-[1200px] lg:px-8">
+            <dl
+              style={{ borderColor: preset.borderHex }}
+              className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:flex lg:items-center lg:justify-between lg:gap-0 lg:divide-x"
+            >
+              {specItems.map((item, idx) => (
+                <div
+                  key={item.label}
+                  style={{ borderColor: preset.borderHex }}
+                  className={idx === 0 ? 'lg:pr-6' : 'lg:px-6 lg:first:pl-0 lg:last:pr-0'}
+                >
+                  <dt className={`text-[11px] font-medium uppercase tracking-wider ${preset.mutedTextClass}`}>
+                    {item.label}
+                  </dt>
+                  <dd
+                    className={`mt-0.5 text-sm font-semibold text-white truncate ${
+                      item.mono ? 'font-mono-tabular' : ''
+                    }`}
+                  >
+                    {item.value}
+                  </dd>
+                </div>
               ))}
+            </dl>
+          </div>
+        </section>
+      )}
+
+      {/* 4. CAPABILITIES + CURATED SCREENSHOT GALLERY */}
+      {(app.features.length > 0 || galleryImages.length > 0) && (
+        <section style={{ backgroundColor: preset.pageBg }} className="w-full py-10 sm:py-14">
+          <div className="w-full px-4 sm:px-6 lg:mx-auto lg:max-w-[1200px] lg:px-8 space-y-10 sm:space-y-12">
+            {app.features.length > 0 && (
+              <div className="space-y-4">
+                <h2
+                  style={headlineFont}
+                  className="font-display text-xl sm:text-2xl font-bold text-white"
+                >
+                  What&apos;s Inside
+                </h2>
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {app.features.slice(0, 6).map((feat, idx) => (
+                    <motion.li
+                      key={`${feat}-${idx}`}
+                      initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.3, delay: idx * 0.04 }}
+                      style={{
+                        borderColor: preset.borderHex,
+                        backgroundColor: preset.surfaceBg,
+                      }}
+                      className={`flex items-start gap-2.5 rounded-xl border px-4 py-3.5 text-sm ${preset.bodyTextClass}`}
+                    >
+                      <Check
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        style={{ color: preset.accentPrimary }}
+                      />
+                      <span className="leading-snug">{feat}</span>
+                    </motion.li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {galleryImages.length > 0 && (
+              <div className="space-y-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2
+                    style={headlineFont}
+                    className="font-display text-xl sm:text-2xl font-bold text-white"
+                  >
+                    Visual Previews
+                  </h2>
+                  <span className={`text-xs ${preset.mutedTextClass}`}>Tap to expand</span>
+                </div>
+
+                <div className="flex gap-3.5 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible sm:pb-0">
+                  {galleryImages.slice(0, 6).map((shotUrl, idx) => (
+                    <button
+                      key={`${shotUrl}-${idx}`}
+                      type="button"
+                      onClick={() => setLightboxIndex(idx)}
+                      aria-label={`Open preview ${idx + 1}`}
+                      style={{
+                        borderColor: preset.borderHex,
+                        backgroundColor: preset.surfaceBg,
+                      }}
+                      className="group relative w-[86vw] max-w-sm shrink-0 snap-center overflow-hidden rounded-xl border sm:w-auto sm:max-w-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden">
+                        <SafeAppImage
+                          src={shotUrl}
+                          alt={`${app.title} preview ${idx + 1}`}
+                          fallbackLabel={`${app.title} Preview ${idx + 1}`}
+                          fallbackAppId={app.id}
+                          accentHex={preset.accentPrimary}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <span
+                          style={{
+                            borderColor: preset.borderHex,
+                            color: preset.accentPrimary,
+                          }}
+                          className="pointer-events-none absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border bg-black/85"
+                        >
+                          <Expand className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {hasExtraDetails && (
+              <div
+                style={{
+                  borderColor: preset.borderHex,
+                  backgroundColor: preset.surfaceBg,
+                }}
+                className="rounded-2xl border"
+              >
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen((prev) => !prev)}
+                  aria-expanded={detailsOpen}
+                  style={{ color: preset.accentPrimary }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 text-left text-sm font-semibold hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-2xl"
+                >
+                  <span>
+                    {app.installSteps.length > 0
+                      ? 'More Details & Install Guide'
+                      : 'More Details & Release Notes'}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                      detailsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {detailsOpen && (
+                  <div
+                    style={{ borderColor: preset.borderHex }}
+                    className={`space-y-6 border-t px-4 py-5 sm:px-5 text-sm ${preset.bodyTextClass}`}
+                  >
+                    {app.description && app.description !== heroSummary && (
+                      <p className="leading-relaxed">{app.description}</p>
+                    )}
+
+                    {app.releaseNotes && (
+                      <div className="space-y-1.5">
+                        <h3 className="font-display text-sm font-bold text-white">Release Notes</h3>
+                        <p className={`whitespace-pre-line leading-relaxed ${preset.mutedTextClass}`}>
+                          {app.releaseNotes}
+                        </p>
+                      </div>
+                    )}
+
+                    {app.installSteps.length > 0 && (
+                      <div className="space-y-2.5">
+                        <h3 className="font-display text-sm font-bold text-white">
+                          How to Install on Android
+                        </h3>
+                        <ol className="space-y-2">
+                          {app.installSteps.map((step, index) => (
+                            <li key={`${step}-${index}`} className="flex items-start gap-2.5">
+                              <span
+                                style={{ color: preset.accentPrimary }}
+                                className="font-mono-tabular font-bold"
+                              >
+                                {index + 1}.
+                              </span>
+                              <span className="leading-relaxed">{step}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+
+                    {app.demoVideoUrl && (
+                      <div
+                        style={{ borderColor: preset.borderHex }}
+                        className="overflow-hidden rounded-xl border bg-black"
+                      >
+                        <video
+                          src={app.demoVideoUrl}
+                          controls
+                          playsInline
+                          poster={bespokeStudioImage}
+                          className="aspect-video w-full bg-black"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 5. SHARE BAR & SOCIAL CHANNELS */}
+      <AppShareSection
+        app={app}
+        shareUrl={shareUrl}
+        previewImageUrl={previewCover}
+        reducedMotion={reducedMotion}
+        accentColor={preset.accentPrimary}
+        surfaceBg={preset.surfaceBg}
+        borderHex={preset.borderHex}
+      />
+
+      <AppSocialSection
+        socialLinks={config.socialLinks}
+        reducedMotion={reducedMotion}
+        pageBg={preset.pageBg}
+        surfaceBg={preset.surfaceBg}
+        borderHex={preset.borderHex}
+      />
+
+      {/* 6. EXPLORE OTHER DISTINCT APPS */}
+      {otherApps.length > 0 && (
+        <section
+          style={{
+            backgroundColor: preset.surfaceAltBg,
+            borderColor: preset.borderHex,
+          }}
+          className="w-full border-t py-9 sm:py-11"
+        >
+          <div className="w-full px-4 sm:px-6 lg:mx-auto lg:max-w-[1200px] lg:px-8 space-y-4">
+            <h2
+              style={headlineFont}
+              className="font-display text-base sm:text-lg font-bold text-white"
+            >
+              More Apps in the Suite
+            </h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {otherApps.map((entry) => {
+                const entryPreset = resolveAppThemePreset(entry.id || entry.slug);
+                return (
+                  <button
+                    key={entry.slug}
+                    type="button"
+                    onClick={() => navigate(entry.sharePath)}
+                    style={{
+                      borderColor: `${entryPreset.accentPrimary}38`,
+                      backgroundColor: entryPreset.surfaceBg,
+                    }}
+                    className="group flex items-center gap-3 rounded-xl border p-3 text-left transition hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <div
+                      style={{ borderColor: `${entryPreset.accentPrimary}44` }}
+                      className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border"
+                    >
+                      <SafeAppImage
+                        src={resolveBespokeAppStudioImage(entry) || entry.iconImage}
+                        alt={entry.title}
+                        fallbackLabel={entry.title}
+                        fallbackAppId={entry.id}
+                        accentHex={entryPreset.accentPrimary}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-display text-sm font-bold text-white truncate">
+                        {entry.title}
+                      </div>
+                      <div
+                        style={{ color: entryPreset.accentPrimary }}
+                        className="text-xs truncate opacity-90"
+                      >
+                        {entry.category}
+                      </div>
+                    </div>
+                    <ArrowUpRight
+                      style={{ color: entryPreset.accentPrimary }}
+                      className="h-4 w-4 shrink-0 opacity-75 transition group-hover:opacity-100"
+                    />
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
       )}
+
+      {/* Fullscreen Lightbox */}
+      <AppScreenshotLightbox
+        images={galleryImages}
+        activeIndex={lightboxIndex}
+        appTitle={app.title}
+        onClose={() => setLightboxIndex(null)}
+        onChangeIndex={(next) => setLightboxIndex(next)}
+      />
     </div>
   );
 }

@@ -7,6 +7,9 @@ import type {
   DataViewExchangeMode,
   DataViewTimeframe,
 } from '../../src/types/dataView.ts';
+import type { PremiumFeatureKey } from '../../src/types/ownerPanel.ts';
+import { isAuthorizedOwnerEmail } from '../../src/utils/ownerAccessRules.ts';
+import { getOwnerPanelStore } from '../ownerPanelStore.ts';
 import { getMarketStorage } from './storage/marketStorage.ts';
 
 export interface FirebaseAppletConfig {
@@ -18,6 +21,7 @@ export interface FirebaseAppletConfig {
 export interface VerifiedUser {
   uid: string;
   email: string;
+  displayName?: string;
   emailVerified: boolean;
   isAdmin: boolean;
 }
@@ -97,16 +101,20 @@ export async function verifyFirebaseUserToken(idToken: string): Promise<Verified
     );
     if (!resp.ok) return null;
     const data = (await resp.json()) as {
-      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        displayName?: string;
+        emailVerified?: boolean;
+      }>;
     };
     const user = data.users?.[0];
     if (!user?.localId || !user?.email) return null;
-    const emailLower = user.email.toLowerCase();
-    const allowedAdmins = getAllowedAdminEmails();
-    const isAdmin = Boolean(user.emailVerified && allowedAdmins.includes(emailLower));
+    const isAdmin = isAuthorizedOwnerEmail(user.email, Boolean(user.emailVerified));
     return {
       uid: user.localId,
       email: user.email,
+      displayName: user.displayName ? String(user.displayName).trim().slice(0, 120) : undefined,
       emailVerified: Boolean(user.emailVerified),
       isAdmin,
     };
@@ -218,6 +226,7 @@ export function saveDataViewConfigToDisk(cfg: DataViewConfig, updatedBy: string)
 export async function evaluateDataViewAccess(
   token: string | null,
   sessionId: string | null = null,
+  feature: PremiumFeatureKey = 'data-view',
 ): Promise<{
   status: number;
   code?: string;
@@ -226,13 +235,19 @@ export async function evaluateDataViewAccess(
   error?: string;
 }> {
   const cfg = loadDataViewConfig();
+  const store = getOwnerPanelStore();
+  const paySettings = store.getPaymentSettings();
   const user = token ? await verifyFirebaseUserToken(token) : null;
 
   const baseStatus: Omit<DataViewAccessStatus, 'allowed' | 'reason'> = {
+    feature,
     accessMode: cfg.accessMode,
     enabled: cfg.enabled,
     isAdmin: Boolean(user?.isAdmin),
     userEmail: user?.email || null,
+    deepDataLocked: paySettings.deepDataLockedByDefault,
+    dataViewLocked: paySettings.dataViewLockedByDefault,
+    premiumPriceUsd: paySettings.defaultPriceUsd,
     modules: cfg.modules,
     whaleThresholdUsd: cfg.whaleThresholdUsd,
   };
@@ -243,7 +258,16 @@ export async function evaluateDataViewAccess(
       code: 'AUTH_REQUIRED',
       user: null,
       error: 'Please sign in with your verified Gmail account to access this trading workspace.',
-      access: { ...baseStatus, userEmail: null, isAdmin: false, allowed: false, reason: 'auth_required', code: 'AUTH_REQUIRED' },
+      access: {
+        ...baseStatus,
+        userEmail: null,
+        isAdmin: false,
+        deepDataAllowed: false,
+        dataViewAllowed: false,
+        allowed: false,
+        reason: 'auth_required',
+        code: 'AUTH_REQUIRED',
+      },
     };
   }
 
@@ -266,6 +290,8 @@ export async function evaluateDataViewAccess(
       error,
       access: {
         ...baseStatus,
+        deepDataAllowed: false,
+        dataViewAllowed: false,
         allowed: false,
         reason: code === 'SESSION_REPLACED' ? 'session_replaced' : 'auth_required',
         code,
@@ -273,12 +299,33 @@ export async function evaluateDataViewAccess(
     };
   }
 
+  store.upsertMemberOnLogin({
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+  });
+
+  const evalResult = store.evaluateMemberFeatureAccess({
+    email: user.email,
+    emailVerified: user.emailVerified,
+    feature,
+  });
+
+  const fullStatus: Omit<DataViewAccessStatus, 'allowed' | 'reason'> = {
+    ...baseStatus,
+    deepDataAllowed: evalResult.deepDataActive,
+    dataViewAllowed: evalResult.dataViewActive,
+    deepDataExpiresAt: evalResult.entitlement.deepDataExpiresAt,
+    dataViewExpiresAt: evalResult.entitlement.dataViewExpiresAt,
+    memberStatus: evalResult.memberStatus,
+  };
+
   if (!cfg.enabled && !user.isAdmin) {
     return {
       status: 403,
       user,
-      error: 'DATA VIEW is currently disabled by the site administrator.',
-      access: { ...baseStatus, allowed: false, reason: 'disabled' },
+      error: `${feature === 'deep-data' ? 'Deep Data' : 'Data View'} is currently disabled by the site Owner.`,
+      access: { ...fullStatus, allowed: false, reason: 'disabled' },
     };
   }
 
@@ -286,52 +333,61 @@ export async function evaluateDataViewAccess(
     return {
       status: 403,
       user,
-      error: 'DATA VIEW is restricted to verified Owner Administrators.',
-      access: { ...baseStatus, allowed: false, reason: 'admin_only' },
+      error: 'This workspace is restricted to verified Owners only.',
+      access: { ...fullStatus, allowed: false, reason: 'admin_only' },
     };
   }
 
-  if (cfg.accessMode === 'members') {
-    const emailLower = user.email.toLowerCase();
-    const isMember = user.isAdmin || (user.emailVerified && cfg.allowedEmails.includes(emailLower));
-    if (!isMember) {
-      return {
-        status: 403,
-        user,
-        error: 'Your account is not on the authorized DATA VIEW member allowlist.',
-        access: { ...baseStatus, allowed: false, reason: 'not_authorized' },
-      };
-    }
+  if (!evalResult.allowed) {
+    return {
+      status: 403,
+      code: evalResult.reason === 'member_suspended' ? 'MEMBER_SUSPENDED' : 'PREMIUM_LOCKED',
+      user,
+      error:
+        evalResult.reason === 'member_suspended'
+          ? 'Your member account is currently locked by the Owner. Please contact support.'
+          : `${feature === 'deep-data' ? 'Deep Data' : 'Data View'} requires an approved $${paySettings.defaultPriceUsd} USDT (TRC20) unlock or manual Owner approval.`,
+      access: {
+        ...fullStatus,
+        allowed: false,
+        reason: evalResult.reason || 'premium_locked',
+        code: evalResult.reason === 'member_suspended' ? 'MEMBER_SUSPENDED' : 'PREMIUM_LOCKED',
+      },
+    };
   }
 
   return {
     status: 200,
     user,
-    access: { ...baseStatus, allowed: true },
+    access: { ...fullStatus, allowed: true },
   };
 }
 
-export async function requireDataViewAccess(
-  req: DataPlatformAuthRequest,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1] || null;
-  const sessionId =
-    typeof req.headers['x-session-id'] === 'string' ? req.headers['x-session-id'].trim() : null;
-  const result = await evaluateDataViewAccess(token, sessionId);
-  if (!result.access.allowed) {
-    res.status(result.status).json({
-      error: result.error || 'Access denied.',
-      code: result.code || result.access.code,
-      access: result.access,
-    });
-    return;
-  }
-  req.authUser = result.user || undefined;
-  next();
+export function requireDataViewAccessForFeature(feature: PremiumFeatureKey) {
+  return async (
+    req: DataPlatformAuthRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1] || null;
+    const sessionId =
+      typeof req.headers['x-session-id'] === 'string' ? req.headers['x-session-id'].trim() : null;
+    const result = await evaluateDataViewAccess(token, sessionId, feature);
+    if (!result.access.allowed) {
+      res.status(result.status).json({
+        error: result.error || 'Access denied.',
+        code: result.code || result.access.code,
+        access: result.access,
+      });
+      return;
+    }
+    req.authUser = result.user || undefined;
+    next();
+  };
 }
+
+export const requireDataViewAccess = requireDataViewAccessForFeature('data-view');
 
 export async function requireDataPlatformAdmin(
   req: DataPlatformAuthRequest,

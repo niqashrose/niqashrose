@@ -741,7 +741,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
 
   if (detailCoin) {
     return (
-      <div className="w-full px-3 py-8 sm:px-6 lg:px-8 sm:py-12">
+      <div className="w-full px-1 py-5 sm:px-6 lg:px-8 sm:py-12">
         <MarketDetailsView
           baseSymbol={detailCoin}
           initialMarketType={marketType}
@@ -778,40 +778,40 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
       className={
         chartFullscreen
           ? 'dm-coinglass-theme fixed inset-0 z-50 flex h-screen w-screen flex-col gap-1 sm:gap-1.5 bg-[#080A0F] p-1 sm:p-2 overflow-hidden'
-          : 'dm-coinglass-theme -mx-2 w-[calc(100%+1rem)] sm:-mx-5 sm:w-[calc(100%+2.5rem)] lg:-mx-7 lg:w-[calc(100%+3.5rem)] space-y-2'
+          : 'dm-coinglass-theme mx-0 w-full sm:-mx-5 sm:w-[calc(100%+2.5rem)] lg:-mx-7 lg:w-[calc(100%+3.5rem)] space-y-2'
       }
     >
       <div
-        className={`flex flex-col gap-1.5 lm-glass-panel p-2.5 sm:px-3.5 sm:py-3 shrink-0 ${
+        className={`flex flex-col gap-1.5 lm-glass-panel p-2 sm:px-3.5 sm:py-3 shrink-0 ${
           chartFullscreen ? 'rounded-lg sm:rounded-xl' : 'rounded-none border-x-0 md:rounded-2xl md:border'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           {/* Pair + Token Search + Quick Major Coins */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 w-full xl:w-auto">
-            <div className="space-y-1 min-w-0">
-              <div className="twr-strategy-title font-display text-xl sm:text-3xl lg:text-[2.1rem] font-extrabold tracking-[0.11em] uppercase leading-tight">
+            <div className="flex flex-wrap sm:flex-col items-baseline sm:items-start justify-between gap-x-2 gap-y-0.5 w-full sm:w-auto min-w-0">
+              <div className="twr-strategy-title font-display text-[13px] min-[380px]:text-sm sm:text-3xl lg:text-[2.1rem] font-extrabold tracking-[0.06em] sm:tracking-[0.11em] uppercase leading-tight w-full sm:w-auto">
                 TRADE WITH ROSE TRADING STRATEGY
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
+              <div className="font-display text-base sm:text-2xl font-bold text-white leading-tight order-2 sm:order-3">
+                {chartTarget.displayPair}
+              </div>
+              <div className="flex flex-wrap items-center gap-1 text-[10.5px] sm:text-xs font-semibold uppercase tracking-wider text-amber-300 order-3 sm:order-2">
                 <span>
                   {chartTarget.exchange} ·{' '}
-                  {chartTarget.marketType === 'spot' ? 'SPOT MARKET' : 'USDT PERPETUAL'}
+                  {chartTarget.marketType === 'spot' ? 'SPOT' : 'PERP'}
                 </span>
                 {chartExchangeFilter === 'all' && (
-                  <span className="rounded bg-cyan-500/15 border border-cyan-400/40 px-2 py-0.5 text-xs font-bold text-cyan-200">
-                    ALL AUTO
+                  <span className="rounded bg-cyan-500/15 border border-cyan-400/40 px-1.5 py-0.5 text-[10px] sm:text-xs font-bold text-cyan-200">
+                    AUTO
                   </span>
                 )}
-              </div>
-              <div className="font-display text-lg sm:text-2xl font-bold text-white leading-tight">
-                {chartTarget.displayPair}
               </div>
             </div>
 
             {/* Direct Live Chart Token Name Search */}
             <div ref={chartSearchRef} className="relative w-full sm:w-60">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-300" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-cyan-300" />
               <input
                 type="text"
                 value={chartTokenQuery}
@@ -846,7 +846,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                 }}
                 placeholder="Search token name (BTC, PEPE, SUI)..."
                 aria-label="Search token name on live chart"
-                className="w-full rounded-lg border border-cyan-500/40 bg-[#050B18] pl-8 pr-7 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:border-cyan-300 focus:outline-none"
+                className="w-full rounded-lg border border-cyan-500/40 bg-[#050B18] pl-9 pr-7 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:border-cyan-300 focus:outline-none"
               />
               {chartTokenQuery && (
                 <button
@@ -951,7 +951,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
           </div>
 
           {/* Compact Icon Controls: Exchange, Time frame, Technical, Market Type, Engine, Fullscreen */}
-          <div ref={chartMenusRef} className="flex flex-wrap items-center gap-2">
+          <div ref={chartMenusRef} className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Exchange Icon Dropdown */}
             <div className="relative">
               <button
@@ -961,7 +961,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                 onClick={() =>
                   setActiveChartMenu((m) => (m === 'exchange' ? null : 'exchange'))
                 }
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                   activeChartMenu === 'exchange'
                     ? 'border-cyan-400/70 bg-[#080A0F] text-white'
                     : 'border-[#232834] bg-[#161A22] text-[#EAECEF] hover:border-[#343C4E] hover:text-white'
@@ -970,7 +970,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               >
                 <Building2 className="h-3.5 w-3.5 text-cyan-300" />
                 <span>Exchange</span>
-                <span className="rounded bg-[#080A0F] px-1.5 py-0.5 text-[11px] font-mono-tabular text-cyan-300 border border-[#232834]">
+                <span className="rounded bg-[#080A0F] px-1.5 py-0.5 text-[10.5px] sm:text-[11px] font-mono-tabular text-cyan-300 border border-[#232834]">
                   {chartExchangeFilter === 'all' ? 'All' : exchangeLabelFromId(chartExchangeFilter)}
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#8B93A3]" />
@@ -1037,7 +1037,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                 onClick={() =>
                   setActiveChartMenu((m) => (m === 'timeframe' ? null : 'timeframe'))
                 }
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                   activeChartMenu === 'timeframe'
                     ? 'border-cyan-400/70 bg-[#080A0F] text-white'
                     : 'border-[#232834] bg-[#161A22] text-[#EAECEF] hover:border-[#343C4E] hover:text-white'
@@ -1045,7 +1045,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               >
                 <Clock className="h-3.5 w-3.5 text-cyan-300" />
                 <span>Time frame</span>
-                <span className="rounded bg-[#080A0F] px-1.5 py-0.5 text-[11px] font-mono-tabular text-cyan-300 border border-[#232834]">
+                <span className="rounded bg-[#080A0F] px-1.5 py-0.5 text-[10.5px] sm:text-[11px] font-mono-tabular text-cyan-300 border border-[#232834]">
                   {ALL_KLINE_INTERVALS.find((iv) => iv.value === chartInterval)?.label || chartInterval}
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#8B93A3]" />
@@ -1092,7 +1092,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                   setShowTechnicalPanel((v) => !v);
                   setActiveChartMenu(null);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold cursor-pointer whitespace-nowrap transition-colors ${
                   showTechnicalPanel
                     ? 'border-cyan-400/70 bg-[#080A0F] text-white'
                     : 'border-[#232834] bg-[#161A22] text-[#EAECEF] hover:border-[#343C4E] hover:text-white'
@@ -1100,7 +1100,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               >
                 <Layers className="h-3.5 w-3.5 text-cyan-300" />
                 <span>Technical</span>
-                <span className="rounded bg-[#080A0F] px-1.5 py-0.5 text-[11px] font-mono-tabular text-cyan-300 border border-[#232834]">
+                <span className="rounded bg-[#080A0F] px-1.5 py-0.5 text-[10.5px] sm:text-[11px] font-mono-tabular text-cyan-300 border border-[#232834]">
                   {Object.values(indicators).filter((x) => x.enabled).length}
                 </span>
                 <ChevronDown
@@ -1111,11 +1111,11 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               </button>
             )}
 
-            <div className="flex items-center gap-0.5 rounded-lg border border-[#232834] bg-[#161A22] p-0.5 text-xs sm:text-sm">
+            <div className="flex items-center gap-0.5 rounded-lg border border-[#232834] bg-[#161A22] p-0.5 text-[11px] sm:text-sm">
               <button
                 type="button"
                 onClick={() => switchChartExchangeOrMarket(chartTarget.exchangeId, 'spot')}
-                className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer border transition-colors ${
+                className={`rounded-md px-2 sm:px-2.5 py-1 font-semibold cursor-pointer border transition-colors ${
                   chartTarget.marketType === 'spot'
                     ? 'bg-[#080A0F] text-[#16C784] border-[#2B313F]'
                     : 'border-transparent text-[#8B93A3] hover:text-white'
@@ -1126,7 +1126,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               <button
                 type="button"
                 onClick={() => switchChartExchangeOrMarket(chartTarget.exchangeId, 'futures')}
-                className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer border transition-colors ${
+                className={`rounded-md px-2 sm:px-2.5 py-1 font-semibold cursor-pointer border transition-colors ${
                   chartTarget.marketType === 'futures'
                     ? 'bg-[#080A0F] text-amber-300 border-[#2B313F]'
                     : 'border-transparent text-[#8B93A3] hover:text-white'
@@ -1139,7 +1139,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             <button
               type="button"
               onClick={() => setChartEngine((e) => (e === 'pro' ? 'tradingview' : 'pro'))}
-              className="rounded-lg border border-[#232834] bg-[#161A22] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#EAECEF] hover:border-[#343C4E] hover:text-white cursor-pointer whitespace-nowrap"
+              className="rounded-lg border border-[#232834] bg-[#161A22] px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-[#EAECEF] hover:border-[#343C4E] hover:text-white cursor-pointer whitespace-nowrap"
             >
               {chartEngine === 'pro' ? 'TradingView Embed' : 'Pro Real-Time Chart'}
             </button>
@@ -1148,7 +1148,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               <button
                 type="button"
                 onClick={() => setChartFullscreen((f) => !f)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold cursor-pointer whitespace-nowrap ${
                   chartFullscreen
                     ? 'border-rose-400/60 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
                     : 'border-[#232834] bg-[#161A22] text-white hover:border-[#343C4E]'
@@ -1156,12 +1156,12 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               >
                 {chartFullscreen ? (
                   <>
-                    <Minimize2 className="h-4 w-4" />
+                    <Minimize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     <span>Exit Full Screen (Esc)</span>
                   </>
                 ) : (
                   <>
-                    <Maximize2 className="h-4 w-4" />
+                    <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     <span>Full Screen</span>
                   </>
                 )}
@@ -1225,7 +1225,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             heightClass={
               chartFullscreen
                 ? 'h-full'
-                : 'w-full h-[calc(100dvh-116px)] min-h-[480px] max-h-[860px] sm:h-[calc(100dvh-124px)] sm:min-h-[560px] md:h-[var(--twr-chart-h)] md:max-h-none'
+                : 'w-full h-[400px] min-h-[370px] max-h-[520px] sm:h-[calc(100dvh-124px)] sm:min-h-[560px] md:h-[var(--twr-chart-h)] md:max-h-none'
             }
             heightStyle={
               chartFullscreen
@@ -1266,7 +1266,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             heightClass={
               chartFullscreen
                 ? 'h-full'
-                : 'w-full h-[calc(100dvh-116px)] min-h-[480px] max-h-[860px] sm:h-[calc(100dvh-124px)] sm:min-h-[560px] md:h-[var(--twr-chart-h)] md:max-h-none'
+                : 'w-full h-[400px] min-h-[370px] max-h-[520px] sm:h-[calc(100dvh-124px)] sm:min-h-[560px] md:h-[var(--twr-chart-h)] md:max-h-none'
             }
             heightStyle={
               chartFullscreen
@@ -1295,21 +1295,21 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
       {(bgMode === 'multicolor' || bgMode === 'video') && (
         <CinematicSectionBackdrop variant="live-market" />
       )}
-      <div className="relative z-10 w-full px-2.5 py-4 space-y-4 sm:px-6 lg:px-8 sm:py-8 sm:space-y-6">
+      <div className="relative z-10 w-full px-2.5 pt-2.5 pb-20 space-y-3 sm:px-6 lg:px-8 sm:py-8 sm:space-y-6">
         {/* Page Title & Live WebSocket Connection Telemetry */}
-        <div className="flex flex-col gap-3 sm:gap-5 lg:flex-row lg:items-start lg:justify-between pb-1 sm:pb-2">
-          <div className="space-y-1.5 sm:space-y-2 max-w-3xl">
-            <p className="text-xs sm:text-sm font-extrabold tracking-[0.16em] text-amber-300 uppercase drop-shadow-[0_0_12px_rgba(250,204,21,0.45)]">
+        <div className="flex flex-col gap-2.5 sm:gap-5 lg:flex-row lg:items-start lg:justify-between pb-1 sm:pb-2">
+          <div className="space-y-1 sm:space-y-2 max-w-3xl">
+            <p className="text-[10.5px] sm:text-sm font-extrabold tracking-[0.12em] sm:tracking-[0.16em] text-amber-300 uppercase drop-shadow-[0_0_12px_rgba(250,204,21,0.45)]">
               Multi-Exchange Real-Time WebSocket Engine
             </p>
             <div className="flex items-center justify-between gap-2">
-              <h1 className="lm-3d-hero-title text-3xl sm:text-5xl lg:text-[3.3rem]">
+              <h1 className="lm-3d-hero-title text-xl leading-tight sm:text-5xl lg:text-[3.3rem]">
                 {config.liveMarket.heading}
               </h1>
               <button
                 type="button"
                 onClick={() => setMobileShowOverview((v) => !v)}
-                className="md:hidden inline-flex items-center gap-1 rounded-full border border-cyan-400/50 bg-[#081635]/90 px-3 py-1.5 text-xs font-bold text-cyan-100 cursor-pointer shrink-0 shadow-[0_0_14px_-4px_rgba(34,211,238,0.45)]"
+                className="md:hidden inline-flex items-center gap-1 rounded-full border border-cyan-400/50 bg-[#081635]/90 px-2.5 py-1.5 text-[11px] font-bold text-cyan-100 cursor-pointer shrink-0 shadow-[0_0_14px_-4px_rgba(34,211,238,0.45)]"
               >
                 <span>{mobileShowOverview ? 'Hide Stats' : 'Market Stats'}</span>
                 {mobileShowOverview ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -1320,54 +1320,64 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             </p>
           </div>
 
-          {/* Mobile Compact Quick-Jump & Telemetry Strip */}
-          <div className="flex md:hidden items-center justify-between gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex shrink-0 items-center gap-1.5">
+          {/* Mobile Clean Tab Strip & Multi-Exchange Telemetry Row */}
+          <div className="flex md:hidden flex-col gap-2 w-full">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-cyan-500/25 bg-[#081533]/85 px-2.5 py-1.5 backdrop-blur-md">
+              <div className="flex items-center gap-2.5 text-[11px] font-semibold overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {[
+                  { label: 'BIN', st: binanceFutWs },
+                  { label: 'BYB', st: bybitWs },
+                  { label: 'OKX', st: okxWs },
+                  { label: 'MEXC', st: mexcWs },
+                ].map((s) => (
+                  <span key={s.label} className="inline-flex items-center gap-1 shrink-0 text-slate-200">
+                    <span className={`h-2 w-2 rounded-full ${s.st.dotClass}`} />
+                    <span>{s.label}</span>
+                  </span>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={fetchMarketData}
+                aria-label="Sync market data"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cyan-400/50 bg-[#0A1E46] px-2.5 py-1 text-[11px] font-bold text-cyan-100 cursor-pointer"
+              >
+                <RefreshCw className="h-3 w-3 text-cyan-300" />
+                <span>Sync</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5 w-full">
               <button
                 type="button"
                 onClick={() => document.getElementById('live-chart-section')?.scrollIntoView({ behavior: 'smooth' })}
-                className="rounded-full border border-slate-600/60 bg-[#0A1736]/90 px-3 py-1.5 text-xs font-bold text-white cursor-pointer whitespace-nowrap"
+                className="min-h-[38px] rounded-xl border border-amber-400/50 bg-amber-500/15 px-1.5 py-1.5 text-[11px] font-bold text-amber-200 cursor-pointer text-center whitespace-nowrap"
               >
-                Chart
+                Pro Chart
               </button>
               {showBubbles && (
                 <button
                   type="button"
                   onClick={() => document.getElementById('futures-bubbles-section')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="rounded-full border border-cyan-400/50 bg-cyan-500/20 px-3 py-1.5 text-xs font-bold text-cyan-100 cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] rounded-xl border border-cyan-400/50 bg-cyan-500/18 px-1.5 py-1.5 text-[11px] font-bold text-cyan-100 cursor-pointer text-center whitespace-nowrap"
                 >
-                  Live Bubbles
+                  Bubbles
                 </button>
               )}
               {showRsi && (
                 <button
                   type="button"
                   onClick={() => document.getElementById('live-rsi-section')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="rounded-full border border-slate-600/60 bg-[#0A1736]/90 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-1.5 text-[11px] font-bold text-emerald-200 cursor-pointer text-center whitespace-nowrap"
                 >
-                  RSI
+                  RSI Heat
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => document.getElementById('market-screener-section')?.scrollIntoView({ behavior: 'smooth' })}
-                className="rounded-full border border-slate-600/60 bg-[#0A1736]/90 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer whitespace-nowrap"
+                className="min-h-[38px] rounded-xl border border-slate-600/70 bg-[#0A1736]/90 px-1.5 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer text-center whitespace-nowrap"
               >
                 Screener
-              </button>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-[#081732]/90 px-2.5 py-1.5 text-xs font-bold text-emerald-300">
-                <span className={`h-2 w-2 rounded-full ${binanceFutWs.dotClass}`} />
-                Live
-              </span>
-              <button
-                type="button"
-                onClick={fetchMarketData}
-                aria-label="Sync market data"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-cyan-400/50 bg-[#081734]/90 text-cyan-200 cursor-pointer"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -1432,46 +1442,46 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
         )}
 
         {/* LIVE MARKET OVERVIEW CARDS (collapsible on mobile so Chart & Bubbles are immediately reachable) */}
-        <div className={`${mobileShowOverview ? 'block' : 'hidden'} md:block space-y-4 sm:space-y-5`}>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="lm-stat-card-1 rounded-2xl p-4 sm:p-5 space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100/90">
+        <div className={`${mobileShowOverview ? 'block' : 'hidden'} md:block space-y-2.5 sm:space-y-5`}>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+            <div className="lm-stat-card-1 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 space-y-0.5 sm:space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
+              <div className="text-[11px] sm:text-sm font-semibold text-slate-100/90 truncate">
                 Tracked Cryptocurrencies
               </div>
-              <div className="lm-3d-stat-value text-3xl sm:text-[2.6rem] py-0.5">
+              <div className="lm-3d-stat-value text-xl sm:text-[2.6rem] py-0.5">
                 {overview ? overview.totalUniqueCoins.toLocaleString() : '—'}
               </div>
-              <div className="text-xs font-medium text-teal-200/90">
+              <div className="text-[10px] sm:text-xs font-medium text-teal-200/90 truncate">
                 Across Binance · Bybit · OKX · MEXC
               </div>
             </div>
 
-            <div className="lm-stat-card-2 rounded-2xl p-4 sm:p-5 space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100/90">
+            <div className="lm-stat-card-2 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 space-y-0.5 sm:space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
+              <div className="text-[11px] sm:text-sm font-semibold text-slate-100/90 truncate">
                 Live Trading Pairs
               </div>
-              <div className="lm-3d-stat-value text-3xl sm:text-[2.6rem] py-0.5">
+              <div className="lm-3d-stat-value text-xl sm:text-[2.6rem] py-0.5">
                 {overview
                   ? overview.totalPairs.toLocaleString()
                   : (spotTickers.length + futuresTickers.length).toLocaleString()}
               </div>
-              <div className="text-xs font-semibold">
+              <div className="text-[10px] sm:text-xs font-semibold truncate">
                 <span className="text-emerald-300">{spotTickers.length} Spot</span>{' '}
                 <span className="text-slate-300">·</span>{' '}
                 <span className="text-amber-200">{futuresTickers.length} USDT Perpetuals</span>
               </div>
             </div>
 
-            <div className="lm-stat-card-3 rounded-2xl p-4 sm:p-5 space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100/90">
+            <div className="lm-stat-card-3 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 space-y-0.5 sm:space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
+              <div className="text-[11px] sm:text-sm font-semibold text-slate-100/90 truncate">
                 Bitcoin Dominance (CoinGecko)
               </div>
-              <div className="lm-3d-gold-value text-2xl sm:text-[2.3rem] py-0.5 truncate">
+              <div className="lm-3d-gold-value text-xl sm:text-[2.3rem] py-0.5 truncate">
                 {overview?.global.btcDominance !== null && overview?.global.btcDominance !== undefined
                   ? `${overview.global.btcDominance.toFixed(2)}%`
                   : 'Unavailable'}
               </div>
-              <div className="text-xs font-medium text-amber-100/85">
+              <div className="text-[10px] sm:text-xs font-medium text-amber-100/85 truncate">
                 ETH Dom:{' '}
                 {overview?.global.ethDominance !== null && overview?.global.ethDominance !== undefined
                   ? `${overview.global.ethDominance.toFixed(2)}%`
@@ -1479,36 +1489,36 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               </div>
             </div>
 
-            <div className="lm-stat-card-4 rounded-2xl p-4 sm:p-5 space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="text-xs sm:text-sm font-semibold text-slate-100/90">
+            <div className="lm-stat-card-4 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 space-y-0.5 sm:space-y-1 transition-transform duration-200 hover:-translate-y-0.5">
+              <div className="text-[11px] sm:text-sm font-semibold text-slate-100/90 truncate">
                 Global Market Cap &amp; 24h Vol
               </div>
-              <div className="lm-3d-stat-value text-2xl sm:text-[2.3rem] py-0.5 truncate">
+              <div className="lm-3d-stat-value text-xl sm:text-[2.3rem] py-0.5 truncate">
                 {formatUsdCompact(overview?.global.totalMarketCapUsd ?? null)}
               </div>
-              <div className="text-xs sm:text-sm font-mono-tabular font-semibold text-violet-200/90">
+              <div className="text-[10px] sm:text-sm font-mono-tabular font-semibold text-violet-200/90 truncate">
                 24h Vol: {formatUsdCompact(overview?.global.totalVolume24hUsd ?? null)}
               </div>
             </div>
           </div>
 
           {/* SPOTLIGHTS: TOP GAINERS, TOP LOSERS, HIGHEST VOLUME, TRENDING */}
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-4">
             {/* Top Gainers */}
-            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-3.5 sm:p-4 space-y-2.5">
+            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-2.5 sm:p-4 space-y-2 sm:space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-[#EAECEF]">
-                  <TrendingUp className="h-4 w-4 text-[#16C784]" />
+                <span className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-[15px] font-semibold text-[#EAECEF]">
+                  <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#16C784]" />
                   Top Gainers ({marketType === 'spot' ? 'Spot' : 'Futures'})
                 </span>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1 sm:space-y-1.5">
                 {spotlights.topGainers.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => openCoinDetails(c.baseSymbol)}
-                    className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-3 py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
+                    className="flex w-full min-h-[36px] sm:min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
                   >
                     <span className="font-semibold text-white truncate text-left min-w-0">
                       {c.baseSymbol}{' '}
@@ -1531,20 +1541,20 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             </div>
 
             {/* Top Losers */}
-            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-3.5 sm:p-4 space-y-2.5">
+            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-2.5 sm:p-4 space-y-2 sm:space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-[#EAECEF]">
-                  <TrendingDown className="h-4 w-4 text-[#EA3943]" />
+                <span className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-[15px] font-semibold text-[#EAECEF]">
+                  <TrendingDown className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#EA3943]" />
                   Top Losers ({marketType === 'spot' ? 'Spot' : 'Futures'})
                 </span>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1 sm:space-y-1.5">
                 {spotlights.topLosers.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => openCoinDetails(c.baseSymbol)}
-                    className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-3 py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
+                    className="flex w-full min-h-[36px] sm:min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
                   >
                     <span className="font-semibold text-white truncate text-left min-w-0">
                       {c.baseSymbol}{' '}
@@ -1567,20 +1577,20 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             </div>
 
             {/* Highest Volume */}
-            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-3.5 sm:p-4 space-y-2.5">
+            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-2.5 sm:p-4 space-y-2 sm:space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-[#EAECEF]">
-                  <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
+                <span className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-[15px] font-semibold text-[#EAECEF]">
+                  <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#38BDF8]" />
                   Highest 24h Volume
                 </span>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1 sm:space-y-1.5">
                 {spotlights.topVolume.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => openCoinDetails(c.baseSymbol)}
-                    className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-3 py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
+                    className="flex w-full min-h-[36px] sm:min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
                   >
                     <span className="font-semibold text-white truncate text-left min-w-0">
                       {c.baseSymbol}{' '}
@@ -1603,14 +1613,14 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             </div>
 
             {/* CoinGecko Trending */}
-            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-3.5 sm:p-4 space-y-2.5">
+            <div className="rounded-xl border border-[#1E232D] bg-[#0E1117] p-2.5 sm:p-4 space-y-2 sm:space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-[#EAECEF]">
-                  <Flame className="h-4 w-4 text-amber-400" />
+                <span className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-[15px] font-semibold text-[#EAECEF]">
+                  <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-400" />
                   Trending (CoinGecko)
                 </span>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1 sm:space-y-1.5">
                 {(overview?.trending || []).slice(0, 5).map((t) => {
                   const pct = t.priceChange24h ?? 0;
                   return (
@@ -1618,7 +1628,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                       key={t.id}
                       type="button"
                       onClick={() => openCoinDetails(t.symbol)}
-                      className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-3 py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
+                      className="flex w-full min-h-[36px] sm:min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#1E232D] bg-[#12161E] px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-[13px] hover:border-[#2B313F] hover:bg-[#161A22] cursor-pointer transition-colors"
                     >
                       <span className="font-semibold text-white truncate text-left min-w-0">
                         {t.symbol}{' '}
@@ -1757,15 +1767,15 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
           id="market-screener-section"
           className="rounded-2xl lm-glass-panel overflow-visible"
         >
-          <div className="border-b border-[#1E232D] p-3.5 sm:p-5 space-y-2.5 sm:space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="border-b border-[#1E232D] p-2.5 sm:p-5 space-y-2 sm:space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-4">
               {/* Strictly Separated Market Tabs + Mobile Filter Toggle */}
               <div className="flex items-center justify-between gap-2 w-full lg:w-auto">
                 <div className="flex items-center gap-0.5 rounded-lg border border-[#232834] bg-[#161A22] p-0.5">
                   <button
                     type="button"
                     onClick={() => setMarketType('spot')}
-                    className={`rounded-md px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer border transition-colors ${
+                    className={`rounded-md px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-sm font-semibold cursor-pointer border transition-colors whitespace-nowrap ${
                       marketType === 'spot'
                         ? 'bg-[#080A0F] text-[#16C784] border-[#2B313F]'
                         : 'border-transparent text-[#8B93A3] hover:text-white'
@@ -1776,7 +1786,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                   <button
                     type="button"
                     onClick={() => setMarketType('futures')}
-                    className={`rounded-md px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer border transition-colors ${
+                    className={`rounded-md px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-sm font-semibold cursor-pointer border transition-colors whitespace-nowrap ${
                       marketType === 'futures'
                         ? 'bg-[#080A0F] text-white border-[#2B313F]'
                         : 'border-transparent text-[#8B93A3] hover:text-white'
@@ -1789,9 +1799,9 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                 <button
                   type="button"
                   onClick={() => setMobileScreenerFiltersOpen((v) => !v)}
-                  className="md:hidden inline-flex items-center gap-1.5 rounded-lg border border-[#232834] bg-[#161A22] px-3 py-2 text-xs sm:text-sm font-semibold text-[#EAECEF] cursor-pointer shrink-0"
+                  className="md:hidden inline-flex items-center gap-1 rounded-lg border border-[#232834] bg-[#161A22] px-2.5 py-1.5 text-[11px] font-semibold text-[#EAECEF] cursor-pointer shrink-0"
                 >
-                  <SlidersHorizontal className="h-4 w-4" />
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
                   <span>{mobileScreenerFiltersOpen ? 'Hide' : 'Filters'}</span>
                 </button>
               </div>
@@ -1799,13 +1809,13 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
               {/* Search + Exchange Filter */}
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div className="relative w-full sm:w-64">
-                  <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#8B93A3]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-cyan-300/80" />
                   <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search coin or pair (BTC, SOL)..."
-                    className="w-full rounded-lg border border-[#232834] bg-[#161A22] pl-9 pr-3 py-2 text-base sm:text-sm text-white placeholder:text-[#6B7280] focus:border-[#343C4E] focus:outline-none"
+                    className="w-full rounded-lg border border-[#232834] bg-[#161A22] pl-9 pr-3 py-2 text-sm text-white placeholder:text-[#6B7280] focus:border-[#343C4E] focus:outline-none"
                   />
                 </div>
 
@@ -1918,40 +1928,193 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
             </div>
           </div>
 
-          {/* Live Data Table (bounded height on mobile so bottom stays compact) */}
-          <div className="overflow-x-auto max-h-[380px] overflow-y-auto md:max-h-none md:overflow-y-visible">
+          {/* Mobile Quick Sort Bar (< md only) */}
+          <div className="flex md:hidden items-center justify-between gap-2 border-b border-[#1E232D] bg-[#0B0E14]/90 px-2.5 py-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+              Sort:
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {(
+                [
+                  { id: 'volume', label: '24h Vol' },
+                  { id: 'change', label: '24h %' },
+                  { id: 'price', label: 'Price' },
+                  ...(marketType === 'futures'
+                    ? ([{ id: 'funding', label: 'Funding' }] as Array<{ id: SortField; label: string }>)
+                    : []),
+                ] as Array<{ id: SortField; label: string }>
+              ).map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => toggleSort(s.id)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
+                    sortField === s.id
+                      ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
+                      : 'border-[#232834] bg-[#161A22] text-slate-300'
+                  }`}
+                >
+                  <span>{s.label}</span>
+                  <ArrowUpDown className="h-3 w-3 opacity-80" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile Native Screener Cards (< md only) */}
+          <div className="md:hidden max-h-[500px] overflow-y-auto divide-y divide-slate-800/80">
+            {loading && (
+              <div className="px-4 py-8">
+                <TradeWithRoseLoader
+                  size="sm"
+                  message="Streaming multi-exchange Spot & USDT Perpetual tickers..."
+                />
+              </div>
+            )}
+
+            {!loading && pagedRows.length === 0 && (
+              <div className="px-4 py-10 text-center text-sm text-slate-400">
+                No matching cryptocurrency pairs found for your filter criteria.
+              </div>
+            )}
+
+            {!loading &&
+              pagedRows.map((item) => {
+                const up = item.change24h >= 0;
+                const priceFlash =
+                  item.lastTickDir === 'up'
+                    ? 'text-emerald-300'
+                    : item.lastTickDir === 'down'
+                      ? 'text-rose-300'
+                      : 'text-white';
+                return (
+                  <div
+                    key={item.id}
+                    className="p-3 bg-[#090D16]/75 hover:bg-slate-900/60 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openCoinDetails(item.baseSymbol)}
+                        className="text-left min-w-0 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display text-sm font-bold text-white truncate">
+                            {item.displayPair}
+                          </span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold uppercase ${
+                              item.marketType === 'futures'
+                                ? 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
+                                : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+                            }`}
+                          >
+                            {item.marketType === 'futures' ? 'PERP' : 'SPOT'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-0.5">
+                          {item.exchange} ·{' '}
+                          <span className={item.isLiveWs ? 'text-emerald-400 font-semibold' : 'text-slate-500'}>
+                            {item.isLiveWs ? 'WS Live' : 'REST'}
+                          </span>
+                        </div>
+                      </button>
+
+                      <div className="text-right shrink-0">
+                        <div className={`font-mono-tabular text-sm font-bold ${priceFlash}`}>
+                          {formatPrice(item.lastPrice)}
+                        </div>
+                        <div
+                          className={`inline-flex items-center justify-end gap-0.5 font-mono-tabular text-xs font-bold ${
+                            up ? 'text-emerald-400' : 'text-rose-400'
+                          }`}
+                        >
+                          {up ? (
+                            <TrendingUp className="h-3 w-3" />
+                          ) : (
+                            <TrendingDown className="h-3 w-3" />
+                          )}
+                          <span>
+                            {up ? '+' : ''}
+                            {item.change24h.toFixed(2)}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px] font-mono-tabular text-slate-400">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                        <span>
+                          Vol <strong className="text-slate-200">{formatUsdCompact(item.volume24hUsd)}</strong>
+                        </span>
+                        {item.marketType === 'futures' && item.fundingRate !== null && (
+                          <span>
+                            Fund{' '}
+                            <strong className="text-amber-300">
+                              {(item.fundingRate * 100).toFixed(4)}%
+                            </strong>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => selectForChart(item)}
+                          className="min-h-[34px] rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                        >
+                          Chart
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openCoinDetails(item.baseSymbol)}
+                          aria-label={`Details for ${item.displayPair}`}
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-700 bg-[#050B18] px-2.5 py-1 text-[11px] font-semibold text-slate-200 cursor-pointer"
+                        >
+                          <span>Details</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+
+          {/* Desktop Live Data Table (md+ unchanged) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#1E232D] bg-[#0B0E14] text-xs text-[#8B93A3]">
                 <tr>
-                  <th className="px-4 py-3.5 font-medium">Pair &amp; Exchange</th>
-                  <th className="px-4 py-3.5 font-medium text-right">
+                  <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium">Pair &amp; Exchange</th>
+                  <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right">
                     <button type="button" onClick={() => toggleSort('price')} className="inline-flex items-center gap-1 hover:text-white cursor-pointer">
                       <span>Price</span>
                       <ArrowUpDown className="h-3.5 w-3.5" />
                     </button>
                   </th>
-                  <th className="px-4 py-3.5 font-medium text-right">
+                  <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right">
                     <button type="button" onClick={() => toggleSort('change')} className="inline-flex items-center gap-1 hover:text-white cursor-pointer">
                       <span>24h %</span>
                       <ArrowUpDown className="h-3.5 w-3.5" />
                     </button>
                   </th>
                   {marketType === 'spot' ? (
-                    <th className="px-4 py-3.5 font-medium text-right hidden md:table-cell">
+                    <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right hidden md:table-cell">
                       Bid / Ask
                     </th>
                   ) : (
                     <>
-                      <th className="px-4 py-3.5 font-medium text-right hidden md:table-cell">
+                      <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right hidden md:table-cell">
                         Mark / Index
                       </th>
-                      <th className="px-4 py-3.5 font-medium text-right">
+                      <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right">
                         <button type="button" onClick={() => toggleSort('funding')} className="inline-flex items-center gap-1 hover:text-white cursor-pointer">
                           <span>Funding</span>
                           <ArrowUpDown className="h-3.5 w-3.5" />
                         </button>
                       </th>
-                      <th className="px-4 py-3.5 font-medium text-right hidden lg:table-cell">
+                      <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right hidden lg:table-cell">
                         <button type="button" onClick={() => toggleSort('oi')} className="inline-flex items-center gap-1 hover:text-white cursor-pointer">
                           <span>Open Interest</span>
                           <ArrowUpDown className="h-3.5 w-3.5" />
@@ -1959,19 +2122,19 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                       </th>
                     </>
                   )}
-                  <th className="px-4 py-3.5 font-medium text-right hidden sm:table-cell">
+                  <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right hidden sm:table-cell">
                     <button type="button" onClick={() => toggleSort('volatility')} className="inline-flex items-center gap-1 hover:text-white cursor-pointer">
                       <span>24h High / Low</span>
                       <ArrowUpDown className="h-3.5 w-3.5" />
                     </button>
                   </th>
-                  <th className="px-4 py-3.5 font-medium text-right">
+                  <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right">
                     <button type="button" onClick={() => toggleSort('volume')} className="inline-flex items-center gap-1 hover:text-white cursor-pointer">
                       <span>24h Vol</span>
                       <ArrowUpDown className="h-3.5 w-3.5" />
                     </button>
                   </th>
-                  <th className="px-4 py-3.5 font-medium text-right">Actions</th>
+                  <th className="px-2 py-2.5 sm:px-4 sm:py-3.5 font-medium text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -2007,16 +2170,16 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                       key={item.id}
                       className="hover:bg-slate-800/40 transition-colors"
                     >
-                      <td className="px-4 py-3.5">
+                      <td className="px-2 py-2 sm:px-4 sm:py-3.5">
                         <button
                           type="button"
                           onClick={() => openCoinDetails(item.baseSymbol)}
                           className="text-left group cursor-pointer"
                         >
-                          <div className="flex items-center gap-1.5 font-semibold text-white group-hover:text-cyan-300">
+                          <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white group-hover:text-cyan-300">
                             <span>{item.displayPair}</span>
                           </div>
-                          <div className="text-xs text-slate-400">
+                          <div className="text-[11px] sm:text-xs text-slate-400">
                             {item.exchange} · {item.contractType} ·{' '}
                             <span className={item.isLiveWs ? 'text-emerald-400' : 'text-slate-500'}>
                               {item.isLiveWs ? 'WS Live' : 'REST'}
@@ -2025,40 +2188,40 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                         </button>
                       </td>
 
-                      <td className={`px-4 py-3.5 text-right font-mono-tabular font-semibold transition-colors ${priceFlash}`}>
+                      <td className={`px-2 py-2 sm:px-4 sm:py-3.5 text-right text-xs sm:text-sm font-mono-tabular font-semibold transition-colors ${priceFlash}`}>
                         {formatPrice(item.lastPrice)}
                       </td>
 
-                      <td className="px-4 py-3.5 text-right font-mono-tabular">
+                      <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right text-xs sm:text-sm font-mono-tabular">
                         <span
                           className={`inline-flex items-center justify-end gap-1 font-semibold ${
                             up ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
-                          {up ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                          {up ? <TrendingUp className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <TrendingDown className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
                           {up ? '+' : ''}
                           {item.change24h.toFixed(2)}%
                         </span>
                       </td>
 
                       {marketType === 'spot' ? (
-                        <td className="px-4 py-3.5 text-right font-mono-tabular text-sm text-slate-300 hidden md:table-cell">
+                        <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right font-mono-tabular text-sm text-slate-300 hidden md:table-cell">
                           {item.bidPrice !== null && item.askPrice !== null
                             ? `${formatPrice(item.bidPrice)} / ${formatPrice(item.askPrice)}`
                             : '—'}
                         </td>
                       ) : (
                         <>
-                          <td className="px-4 py-3.5 text-right font-mono-tabular text-sm text-slate-300 hidden md:table-cell">
+                          <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right font-mono-tabular text-sm text-slate-300 hidden md:table-cell">
                             <div>{formatPrice(item.markPrice)}</div>
                             <div className="text-xs text-slate-500">
                               Idx: {formatPrice(item.indexPrice)}
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 text-right font-mono-tabular text-sm text-amber-300">
+                          <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right font-mono-tabular text-xs sm:text-sm text-amber-300">
                             {item.fundingRate !== null ? `${(item.fundingRate * 100).toFixed(4)}%` : '—'}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-mono-tabular text-sm text-slate-300 hidden lg:table-cell">
+                          <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right font-mono-tabular text-sm text-slate-300 hidden lg:table-cell">
                             {formatUsdCompact(item.openInterestUsd)}
                             {item.longShortRatio !== null && (
                               <div className="text-xs text-slate-400">
@@ -2069,22 +2232,22 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                         </>
                       )}
 
-                      <td className="px-4 py-3.5 text-right font-mono-tabular text-xs sm:text-sm text-slate-300 hidden sm:table-cell">
+                      <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right font-mono-tabular text-xs sm:text-sm text-slate-300 hidden sm:table-cell">
                         <div>H: {formatPrice(item.high24h)}</div>
                         <div className="text-slate-500">L: {formatPrice(item.low24h)}</div>
                       </td>
 
-                      <td className="px-4 py-3.5 text-right font-mono-tabular text-slate-200">
+                      <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right text-xs sm:text-sm font-mono-tabular text-slate-200">
                         {formatUsdCompact(item.volume24hUsd)}
                       </td>
 
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="px-2 py-2 sm:px-4 sm:py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1 sm:gap-1.5">
                           <button
                             type="button"
                             onClick={() => selectForChart(item)}
                             title="Load Live Terminal Chart"
-                            className="rounded-md border border-slate-700 bg-[#050B18] px-3 py-1.5 text-xs font-medium text-cyan-300 hover:border-cyan-400 cursor-pointer"
+                            className="rounded-md border border-slate-700 bg-[#050B18] px-2 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-medium text-cyan-300 hover:border-cyan-400 cursor-pointer"
                           >
                             Chart
                           </button>
@@ -2092,7 +2255,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                             type="button"
                             onClick={() => openCoinDetails(item.baseSymbol)}
                             title="Market Details"
-                            className="rounded-md border border-slate-700 bg-[#050B18] p-2 text-slate-300 hover:text-white cursor-pointer"
+                            className="rounded-md border border-slate-700 bg-[#050B18] p-1.5 sm:p-2 text-slate-300 hover:text-white cursor-pointer"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                           </button>
@@ -2107,7 +2270,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-800 px-5 py-3.5 text-sm">
+            <div className="flex items-center justify-between border-t border-slate-800 px-3 py-2.5 sm:px-5 sm:py-3.5 text-xs sm:text-sm">
               <span className="font-mono-tabular text-slate-400">
                 Page {page} of {totalPages}
               </span>
@@ -2116,7 +2279,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-slate-700 px-3.5 py-1.5 text-slate-200 disabled:opacity-40 cursor-pointer"
+                  className="min-h-[36px] rounded-lg border border-slate-700 px-3 sm:px-3.5 py-1.5 text-slate-200 disabled:opacity-40 cursor-pointer"
                 >
                   Previous
                 </button>
@@ -2124,7 +2287,7 @@ export function LiveMarketPage({ initialSymbol }: { initialSymbol?: string }) {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-slate-700 px-3.5 py-1.5 text-slate-200 disabled:opacity-40 cursor-pointer"
+                  className="min-h-[36px] rounded-lg border border-slate-700 px-3 sm:px-3.5 py-1.5 text-slate-200 disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>

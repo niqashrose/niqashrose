@@ -63,10 +63,10 @@ export function AIIntelligenceStudio() {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-[#061028]/95 via-[#091230]/90 to-[#120D2D]/95 p-5 sm:p-7 shadow-[0_22px_52px_-26px_rgba(6,182,212,0.4)]">
+    <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-[#061028]/95 via-[#091230]/90 to-[#120D2D]/95 p-3 sm:p-7 shadow-[0_22px_52px_-26px_rgba(6,182,212,0.4)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#06B6D4] via-[#38BDF8] to-[#7C3AED]" />
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-5 space-y-4">
+      <div className="grid gap-3.5 sm:gap-6 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-5 space-y-3 sm:space-y-4">
           <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-[#050B18]">
             {config.aiTech.backgroundVideoUrl ? (
               <video
@@ -75,41 +75,41 @@ export function AIIntelligenceStudio() {
                 loop
                 muted
                 playsInline
-                className="h-48 w-full object-cover opacity-80"
+                className="h-32 sm:h-48 w-full object-cover opacity-80"
               />
             ) : (
               <img
                 src={config.aiTech.showcaseImageUrl}
                 alt="Neural intelligence matrix"
                 referrerPolicy="no-referrer"
-                className="h-48 w-full object-cover"
+                className="h-32 sm:h-48 w-full object-cover"
               />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#050B18] via-transparent to-transparent" />
           </div>
 
           <div>
-            <div className="flex items-center gap-2 text-sm font-medium text-cyan-300">
-              <Brain className="h-4 w-4 shrink-0" />
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-cyan-300">
+              <Brain className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               <span>Deep Reasoning Market Intelligence · High Thinking Mode</span>
             </div>
-            <h3 className="mt-2 font-display text-2xl sm:text-[1.75rem] font-semibold text-white">
+            <h3 className="mt-1.5 sm:mt-2 font-display text-xl sm:text-[1.75rem] font-semibold text-white">
               {config.aiTech.title}
             </h3>
-            <p className="mt-2.5 text-base leading-relaxed text-slate-300">
+            <p className="mt-1.5 sm:mt-2.5 text-sm sm:text-base leading-relaxed text-slate-300">
               {config.aiTech.description}
             </p>
           </div>
 
-          <div className="space-y-2.5">
-            <div className="text-sm font-medium text-slate-400">Sample Research Prompts</div>
-            <div className="space-y-2">
+          <div className="space-y-2 sm:space-y-2.5">
+            <div className="text-xs sm:text-sm font-medium text-slate-400">Sample Research Prompts</div>
+            <div className="space-y-1.5 sm:space-y-2">
               {PRESET_QUERIES.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => setPrompt(q)}
-                  className="block w-full rounded-lg border border-slate-800 bg-[#050B18] px-3.5 py-2.5 text-left text-sm text-slate-300 hover:border-cyan-500/40 hover:text-white transition-colors cursor-pointer"
+                  className="block w-full rounded-lg border border-slate-800 bg-[#050B18] px-2.5 py-2 sm:px-3.5 sm:py-2.5 text-left text-xs sm:text-sm text-slate-300 hover:border-cyan-500/40 hover:text-white transition-colors cursor-pointer"
                 >
                   {q}
                 </button>
@@ -118,8 +118,8 @@ export function AIIntelligenceStudio() {
           </div>
         </div>
 
-        <div className="lg:col-span-7 space-y-4">
-          <form onSubmit={handleAnalyze} className="space-y-4 rounded-xl border border-slate-800 bg-[#050B18] p-4 sm:p-5">
+        <div className="lg:col-span-7 space-y-3 sm:space-y-4">
+          <form onSubmit={handleAnalyze} className="space-y-3 sm:space-y-4 rounded-xl border border-slate-800 bg-[#050B18] p-3 sm:p-5">
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
                 <label htmlFor="ai-asset" className="block text-sm font-medium text-slate-400">

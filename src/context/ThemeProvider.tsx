@@ -22,6 +22,7 @@ import {
   ACTIVE_SESSION_SNAPSHOT_KEY,
   OWNER_CATALOG_CACHE_KEY,
   applyCustomPresetToUser,
+  buildGlobalPublishedThemePreferences,
   buildThemeDefaultsForId,
   computeThemeCssVariables,
   createDefaultOwnerThemeCatalog,
@@ -153,6 +154,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toastTimerRef = useRef<number | null>(null);
   const transitionTimerRef = useRef<number | null>(null);
   const lastLoadedUidRef = useRef<string | null>(null);
+  const hasExplicitUserThemeRef = useRef<boolean>(false);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -182,26 +184,28 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     async function loadCatalog() {
       let loaded: OwnerThemeCatalog | null = null;
+      let serverResponded = false;
       try {
-        const snap = await getDoc(doc(db, 'themeCatalog', 'main'));
-        if (snap.exists()) {
-          loaded = sanitizeOwnerThemeCatalog(snap.data() as Partial<OwnerThemeCatalog>);
+        const resp = await fetch('/api/theme/catalog-public');
+        if (resp.ok) {
+          serverResponded = true;
+          const payload = (await resp.json()) as {
+            persisted?: boolean;
+            catalog?: Partial<OwnerThemeCatalog>;
+          };
+          if (payload.catalog) {
+            loaded = sanitizeOwnerThemeCatalog(payload.catalog);
+          }
         }
       } catch {
-        // Fall through to public server mirror
+        // Fall through to Firestore fallback
       }
 
-      if (!loaded) {
+      if (!loaded || !serverResponded) {
         try {
-          const resp = await fetch('/api/theme/catalog-public');
-          if (resp.ok) {
-            const payload = (await resp.json()) as {
-              persisted?: boolean;
-              catalog?: Partial<OwnerThemeCatalog>;
-            };
-            if (payload.catalog) {
-              loaded = sanitizeOwnerThemeCatalog(payload.catalog);
-            }
+          const snap = await getDoc(doc(db, 'themeCatalog', 'main'));
+          if (snap.exists()) {
+            loaded = sanitizeOwnerThemeCatalog(snap.data() as Partial<OwnerThemeCatalog>);
           }
         } catch {
           // Keep cached / default catalog
@@ -214,28 +218,47 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     }
     void loadCatalog();
+    const onCatalogUpdated = () => {
+      void loadCatalog();
+    };
+    window.addEventListener('twr:theme-catalog-updated', onCatalogUpdated);
     return () => {
       cancelled = true;
+      window.removeEventListener('twr:theme-catalog-updated', onCatalogUpdated);
     };
   }, []);
 
-  // 2. Strictly Isolated Per-User Theme Loader (re-runs whenever authenticated UID changes)
+  // 2. Owner-only personal theme workspace loader; members/guests always follow published Owner global catalog
   useEffect(() => {
     if (!authReady) return;
     let cancelled = false;
 
     const uidKey = isAuthenticated && user ? user.uid : 'guest';
-    if (lastLoadedUidRef.current === uidKey) return;
-    lastLoadedUidRef.current = uidKey;
-
-    // Immediately switch to this user's isolated cached theme (or guest cache) so zero cross-user bleed occurs
-    const immediateLocal = readCachedPrefsForUser(uidKey === 'guest' ? null : uidKey, catalog);
-    setPreviewPrefs(null);
-    setSavedPrefs(immediateLocal);
-
-    if (uidKey === 'guest') {
+    if (!isAdmin || uidKey === 'guest') {
+      lastLoadedUidRef.current = uidKey;
+      setPreviewPrefs(null);
+      setStudioOpen(false);
+      setSavedPrefs(buildGlobalPublishedThemePreferences(catalog, uidKey));
       return;
     }
+
+    const localSaved = readLocalJson<Partial<UserThemePreferences>>(
+      getUserThemeStorageKey(uidKey),
+    );
+
+    if (lastLoadedUidRef.current === uidKey) {
+      if (!hasExplicitUserThemeRef.current && !localSaved) {
+        setSavedPrefs(createDefaultUserThemePreferences(uidKey, catalog));
+      }
+      return;
+    }
+
+    lastLoadedUidRef.current = uidKey;
+    hasExplicitUserThemeRef.current = Boolean(localSaved);
+
+    const immediateLocal = readCachedPrefsForUser(uidKey, catalog);
+    setPreviewPrefs(null);
+    setSavedPrefs(immediateLocal);
 
     async function loadUserThemeFromFirestore(uid: string) {
       const path = `userThemes/${uid}`;
@@ -243,6 +266,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const snap = await getDoc(doc(db, 'userThemes', uid));
         if (cancelled) return;
         if (snap.exists()) {
+          hasExplicitUserThemeRef.current = true;
           const remote = sanitizeUserThemePreferences(
             snap.data() as Partial<UserThemePreferences>,
             uid,
@@ -252,13 +276,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           writeLocalJson(getUserThemeStorageKey(uid), remote);
           writeLocalJson(ACTIVE_SESSION_SNAPSHOT_KEY, remote);
         } else {
-          // New user with no cloud theme yet: apply Owner's defaultThemeId without overwriting other users
           const fresh = readCachedPrefsForUser(uid, catalog);
           setSavedPrefs(fresh);
           writeLocalJson(ACTIVE_SESSION_SNAPSHOT_KEY, fresh);
         }
       } catch (err) {
-        // Log structured error if permission error occurred; gracefully retain isolated local cache
         const msg = err instanceof Error ? err.message : String(err);
         if (msg.toLowerCase().includes('permission')) {
           try {
@@ -274,13 +296,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [authReady, isAuthenticated, user, catalog]);
+  }, [authReady, isAuthenticated, isAdmin, user, catalog]);
 
-  // 3. Cross-tab sync for the same user (keeps DeepMap / Data View tabs in sync!)
+  // 3. Cross-tab sync for Owner preview/catalog
   useEffect(() => {
     const myKey = getUserThemeStorageKey(userId === 'guest' ? null : userId);
     const onStorage = (ev: StorageEvent) => {
-      if (ev.key === myKey && ev.newValue) {
+      if (isAdmin && ev.key === myKey && ev.newValue) {
         try {
           const parsed = JSON.parse(ev.newValue) as Partial<UserThemePreferences>;
           setSavedPrefs(sanitizeUserThemePreferences(parsed, userId, catalog));
@@ -298,7 +320,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [userId, catalog]);
+  }, [isAdmin, userId, catalog]);
 
   // Active effective preferences (preview overrides saved non-destructively)
   const rawActivePrefs = previewPrefs || savedPrefs;
@@ -397,12 +419,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const persistUserPreferences = useCallback(
     async (nextRaw: UserThemePreferences, toastText?: string) => {
+      if (!isAdmin) {
+        showToast('Theme controls are restricted to authorized Owners only.');
+        return;
+      }
       const sanitized = sanitizeUserThemePreferences(nextRaw, userId, catalog);
+      hasExplicitUserThemeRef.current = true;
       triggerSwitchTransition(sanitized.animations.smoothTransitions);
       setSavedPrefs(sanitized);
       setPreviewPrefs(null);
 
-      // Save immediately to this user's isolated local cache (guest or UID-keyed)
+      // Save immediately to Owner isolated local cache
       writeLocalJson(getUserThemeStorageKey(userId === 'guest' ? null : userId), sanitized);
       writeLocalJson(ACTIVE_SESSION_SNAPSHOT_KEY, sanitized);
 
@@ -443,7 +470,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         showToast(toastText || 'Theme applied and saved for this browser.');
       }
     },
-    [userId, catalog, isAuthenticated, user, triggerSwitchTransition, showToast],
+    [isAdmin, userId, catalog, isAuthenticated, user, triggerSwitchTransition, showToast],
   );
 
   const saveOwnerCatalog = useCallback(
@@ -492,6 +519,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
         setCatalog(sanitized);
         writeLocalJson(OWNER_CATALOG_CACHE_KEY, sanitized);
+        window.dispatchEvent(new Event('twr:theme-catalog-updated'));
         showToast(toastText || 'Owner Theme Management settings published globally.');
       } finally {
         setCatalogSaving(false);
@@ -502,8 +530,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const applyTheme = useCallback(
     async (themeId: ThemeId) => {
-      if (!isAdmin && catalog.enabledThemes[themeId] === false) {
-        showToast('This theme is currently disabled by the site Owner.');
+      if (!isAdmin) {
+        showToast('Only authorized Owners can change the website theme.');
         return;
       }
       const next = switchSingleThemePreserveUserIdentity(savedPrefs, themeId);
@@ -517,17 +545,35 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
               : themeId === 'glass'
                 ? 'Glass Theme'
                 : 'Royal Gold Theme';
-      await persistUserPreferences(next, `${label} applied to your workspace.`);
+      await persistUserPreferences(next, `${label} applied for all visitors & members.`);
+      if (user) {
+        try {
+          await saveOwnerCatalog(
+            {
+              ...catalog,
+              enabledThemes: {
+                ...catalog.enabledThemes,
+                [themeId]: true,
+              },
+              defaultThemeId: themeId,
+            },
+            `${label} published for visitors (before & after login).`,
+          );
+        } catch {
+          // Owner local preview remains active even if global sync is offline
+        }
+      }
     },
-    [isAdmin, catalog.enabledThemes, savedPrefs, persistUserPreferences, showToast],
+    [isAdmin, savedPrefs, persistUserPreferences, user, catalog, saveOwnerCatalog, showToast],
   );
 
   const applyPreset = useCallback(
     async (preset: CustomThemePreset) => {
+      if (!isAdmin) return;
       const next = applyCustomPresetToUser(userId, preset);
       await persistUserPreferences(next, `Preset "${preset.name}" applied.`);
     },
-    [userId, persistUserPreferences],
+    [isAdmin, userId, persistUserPreferences],
   );
 
   const applyAllThemes = useCallback(async () => {
@@ -535,22 +581,38 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const allEnabled = enableAllThemesInCatalog(catalog);
       await saveOwnerCatalog(
         allEnabled,
-        'All 5 premium themes are now published & available in Theme Studio.',
+        'All 5 premium themes are now unlocked in the Owner Theme Studio.',
       );
       return;
     }
-    const availableCount = getAvailableThemeDefinitions(catalog, false).length;
-    showToast(
-      `All ${availableCount} available themes are unlocked in your Theme Library. Select any single theme to activate.`,
-    );
+    showToast('Theme management is restricted to authorized Owners.');
   }, [isAdmin, user, catalog, saveOwnerCatalog, showToast]);
 
   const restoreOriginal = useCallback(async () => {
+    if (!isAdmin) return;
     const next = restoreOriginalUserTheme(userId);
     await persistUserPreferences(next, 'Original TRADE WITH ROSE theme restored.');
-  }, [userId, persistUserPreferences]);
+    if (user) {
+      try {
+        await saveOwnerCatalog(
+          {
+            ...catalog,
+            enabledThemes: {
+              ...catalog.enabledThemes,
+              original: true,
+            },
+            defaultThemeId: 'original',
+          },
+          'Original TRADE WITH ROSE theme published globally.',
+        );
+      } catch {
+        // Keep restored Owner state even if network fails
+      }
+    }
+  }, [isAdmin, userId, persistUserPreferences, user, catalog, saveOwnerCatalog]);
 
   const resetCurrentTheme = useCallback(async () => {
+    if (!isAdmin) return;
     const defaults = buildThemeDefaultsForId(activePrefs.activeThemeId);
     const next: UserThemePreferences = {
       ...defaults,
@@ -558,15 +620,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       updatedAt: new Date().toISOString(),
     };
     await persistUserPreferences(next, 'Current theme reset to clean defaults.');
-  }, [activePrefs.activeThemeId, userId, persistUserPreferences]);
+  }, [isAdmin, activePrefs.activeThemeId, userId, persistUserPreferences]);
 
   const startPreview = useCallback(
     (next: UserThemePreferences) => {
+      if (!isAdmin) return;
       const sanitized = sanitizeUserThemePreferences(next, userId, catalog);
       triggerSwitchTransition(sanitized.animations.smoothTransitions);
       setPreviewPrefs(sanitized);
     },
-    [userId, catalog, triggerSwitchTransition],
+    [isAdmin, userId, catalog, triggerSwitchTransition],
   );
 
   const cancelPreview = useCallback(() => {
@@ -576,11 +639,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const uploadThemeMedia = useCallback(
     async (file: File): Promise<{ url: string; mediaType: 'image' | 'video' }> => {
-      if (!isAuthenticated) {
-        throw new Error('Please sign in with your account to upload custom background media.');
-      }
-      if (!isAdmin && !catalog.allowUserBackgroundUploads) {
-        throw new Error('Custom background uploads are currently enabled for Owner accounts only.');
+      if (!isAuthenticated || !isAdmin) {
+        throw new Error('Only authorized Owners can upload theme media assets.');
       }
       const formData = new FormData();
       formData.append('file', file);
@@ -601,13 +661,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         mediaType: data.mediaType === 'video' ? 'video' : 'image',
       };
     },
-    [isAuthenticated, isAdmin, catalog.allowUserBackgroundUploads],
+    [isAuthenticated, isAdmin],
   );
 
-  const openStudio = useCallback((tab: ThemeStudioTab = 'themes') => {
-    setStudioInitialTab(tab);
-    setStudioOpen(true);
-  }, []);
+  const openStudio = useCallback(
+    (tab: ThemeStudioTab = 'themes') => {
+      if (!isAdmin) return;
+      setStudioInitialTab(tab);
+      setStudioOpen(true);
+    },
+    [isAdmin],
+  );
 
   const closeStudio = useCallback(() => {
     setStudioOpen(false);
@@ -618,7 +682,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [catalog, isAdmin],
   );
 
-  const canUploadBackgrounds = isAuthenticated && (isAdmin || catalog.allowUserBackgroundUploads);
+  const canUploadBackgrounds = isAuthenticated && isAdmin;
 
   const value = useMemo<ThemeContextValue>(
     () => ({

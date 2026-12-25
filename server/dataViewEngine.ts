@@ -2547,6 +2547,7 @@ export function stopAllDataViewSessions(): void {
 export type DataViewAccessVerifier = (
   token: string | null,
   sessionId: string | null,
+  feature: 'deep-data' | 'data-view',
 ) => Promise<{
   allowed: boolean;
   status: number;
@@ -2605,8 +2606,9 @@ export function attachDataViewWebSocketServer(
       const token = parsed.searchParams.get('token') || bearer;
       const headerSession = typeof req.headers['x-session-id'] === 'string' ? req.headers['x-session-id'].trim() : '';
       const sessionId = parsed.searchParams.get('sessionId') || headerSession || null;
+      const feature = parsed.searchParams.get('feature') === 'deep-data' ? 'deep-data' : 'data-view';
 
-      const access = await verifyAccess(token, sessionId);
+      const access = await verifyAccess(token, sessionId, feature);
       if (!access.allowed) {
         socket.write(
           `HTTP/1.1 ${access.status} ${access.status === 401 ? 'Unauthorized' : 'Forbidden'}\r\nConnection: close\r\n\r\n`,

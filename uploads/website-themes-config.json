@@ -1,0 +1,29 @@
+{
+  "state": {
+    "activeThemeId": "animated-pro-view",
+    "themes": {
+      "original-view": {
+        "id": "original-view",
+        "name": "Original View",
+        "tagline": "Preserved Trade With Rose Production Design",
+        "description": "Your original Trade With Rose public layout, navigation, sections, and theme engine controls — always protected for instant rollback.",
+        "approvalStatus": "approved",
+        "approvedAt": null,
+        "approvedBy": "system",
+        "isBaseline": true
+      },
+      "animated-pro-view": {
+        "id": "animated-pro-view",
+        "name": "Animated Pro View",
+        "tagline": "Interactive Dark Rainbow Smoke · Gold & Obsidian Full-Site Architecture",
+        "description": "Unified full-site theme featuring pure-black background with hover/touch-triggered dark multi-color rainbow smoke fluid glow, obsidian glassmorphism, animated counters, expandable service showcases, FAQ accordion, and live enquiry drawer.",
+        "approvalStatus": "approved",
+        "approvedAt": "2026-12-23T14:56:14.000Z",
+        "approvedBy": "niqashrose12@gmail.com",
+        "isBaseline": false
+      }
+    },
+    "updatedAt": "2026-12-23T14:56:14.000Z",
+    "updatedBy": "niqashrose12@gmail.com"
+  }
+}

@@ -252,47 +252,43 @@ export function ColorCustomizer({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1 text-xs text-slate-300">
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={animations.enabled}
-                onChange={(e) => onChangeAnimations({ ...animations, enabled: e.target.checked })}
-                className="accent-cyan-400"
-              />
-              Enable Motion
-            </label>
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={animations.floatingParticles}
-                onChange={(e) =>
-                  onChangeAnimations({ ...animations, floatingParticles: e.target.checked })
-                }
-                className="accent-cyan-400"
-              />
-              Floating Particles
-            </label>
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={animations.glowBorders}
-                onChange={(e) => onChangeAnimations({ ...animations, glowBorders: e.target.checked })}
-                className="accent-cyan-400"
-              />
-              Glowing Borders
-            </label>
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={animations.smoothTransitions}
-                onChange={(e) =>
-                  onChangeAnimations({ ...animations, smoothTransitions: e.target.checked })
-                }
-                className="accent-cyan-400"
-              />
-              Smooth Switching
-            </label>
+          <div className="space-y-2 pt-1">
+            <p className="text-[11px] font-bold text-cyan-300 uppercase tracking-wide">
+              Multi-FX Combination (Select 1 to 5 Concurrent FX)
+            </p>
+            <div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
+              {[
+                { id: 'particles', label: 'Floating Particles' },
+                { id: 'glow', label: 'Glow Borders' },
+                { id: 'scanlines', label: 'Cyber Scanlines' },
+                { id: 'aurora', label: 'Aurora Mesh Orbs' },
+                { id: 'stardust', label: 'Gold Stardust' },
+              ].map((fx) => {
+                const activeFxList = (animations as any).activeFx || ['particles', 'glow'];
+                const checked = activeFxList.includes(fx.id);
+                return (
+                  <label key={fx.id} className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        const nextList = e.target.checked
+                          ? Array.from(new Set([...activeFxList, fx.id]))
+                          : activeFxList.filter((id: string) => id !== fx.id);
+                        onChangeAnimations({
+                          ...animations,
+                          activeFx: nextList,
+                          floatingParticles: nextList.includes('particles'),
+                          glowBorders: nextList.includes('glow'),
+                        } as any);
+                      }}
+                      className="accent-cyan-400"
+                    />
+                    {fx.label}
+                  </label>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

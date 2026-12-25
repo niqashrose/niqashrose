@@ -191,6 +191,8 @@ export async function handleSessionInvalidated(
 const PUBLIC_API_PREFIXES = [
   '/api/health',
   '/api/cms/public',
+  '/api/experience-3d/public',
+  '/api/website-themes/public',
   '/api/hero-videos',
   '/api/background-music',
   '/api/whatsapp-support',
@@ -198,8 +200,7 @@ const PUBLIC_API_PREFIXES = [
   '/api/data-view/config-public',
   '/api/contact',
   '/api/analytics/',
-  '/api/market/live',
-  '/api/market/token-icon/',
+  '/api/market/',
   '/api/rose-ai/chat',
   '/api/download/apk/',
   '/api/auth/session/',

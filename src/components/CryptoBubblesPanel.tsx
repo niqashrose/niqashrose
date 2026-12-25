@@ -1446,14 +1446,14 @@ export function CryptoBubblesPanel({
         isFullscreen
           ? 'fixed inset-0 z-50 flex h-screen w-screen flex-col bg-[#0b1220] overflow-hidden'
           : compactMobileView
-            ? 'flex flex-col w-full h-[560px] sm:h-[600px] rounded-2xl border border-[#1E232D] bg-[#0E1117] overflow-visible shadow-xl'
-            : 'flex flex-col w-full h-[1240px] sm:h-[1300px] lg:h-[1340px] rounded-2xl border border-cyan-500/20 bg-[#0A1328]/95 overflow-visible shadow-xl shadow-blue-950/30'
+            ? 'flex flex-col w-full h-[460px] sm:h-[600px] rounded-2xl border border-[#1E232D] bg-[#0E1117] overflow-visible shadow-xl'
+            : 'flex flex-col w-full h-[460px] sm:h-[1300px] lg:h-[1340px] rounded-2xl border border-cyan-500/20 bg-[#0A1328]/95 overflow-visible shadow-xl shadow-blue-950/30'
       }
     >
       {/* Ultra-Clean Top Bar: ONLY 4 Icons (Setting, Time frame, Exchange, Full screen) */}
       <div
         ref={bubbleHeaderRef}
-        className={`relative z-30 shrink-0 border-b border-[#1E232D] bg-[#0B0E14] px-3 py-2 flex items-center justify-between gap-2 ${
+        className={`relative z-30 shrink-0 border-b border-[#1E232D] bg-[#0B0E14] px-2.5 sm:px-3 py-2 flex items-center justify-between gap-1.5 sm:gap-2 ${
           isFullscreen ? '' : 'rounded-t-2xl'
         }`}
       >
@@ -1970,13 +1970,13 @@ export function CryptoBubblesPanel({
             providersSummary.map((p) => (
               <span
                 key={p.id}
-                className={
+                className={`hidden sm:inline ${
                   p.status === 'live'
                     ? 'text-emerald-300'
                     : p.status === 'cached'
                       ? 'text-amber-300'
                       : 'text-rose-300'
-                }
+                }`}
               >
                 {p.name.replace(' USDT Perpetual', '')}: {p.status === 'unavailable' ? 'Off' : p.count}
               </span>

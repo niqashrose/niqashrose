@@ -44,9 +44,9 @@ const BACKGROUND_MODES: Array<{
   {
     id: 'video',
     title: 'Video Mode',
-    badge: 'Animated Tech & BTC',
+    badge: 'Home Screen 3D Video',
     description:
-      'Plays animated technology circuits, trending candlestick charts, and Bitcoin videos continuously behind every website section.',
+      'Plays full-screen animated technology circuits, trending candlestick charts, and Bitcoin videos on the Home screen across both desktop and mobile views while keeping all other sections dark and focused.',
     icon: Film,
   },
 ];

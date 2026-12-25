@@ -30,8 +30,7 @@ service cloud.firestore {
     function isAdmin() {
       return isVerified() && (
         request.auth.token.email == 'niqashrose@gmail.com' ||
-        request.auth.token.email == 'niqashrose12@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        request.auth.token.email == 'niqashrose12@gmail.com'
       );
     }
 
@@ -402,13 +401,9 @@ service cloud.firestore {
     }
 
     match /admins/{uid} {
-      allow get: if isVerified() && (request.auth.uid == uid || isAdmin());
-      allow list: if isAdmin();
-      allow create, update: if isAdmin()
-        && isValidId(uid)
-        && isValidAdminUser(incoming())
-        && incoming().createdAt == request.time;
-      allow delete: if isAdmin() && isValidId(uid) && uid != request.auth.uid;
+      // Owner identity is fixed in rules and backend; Firestore admins registry cannot promote or mutate Owner access
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
     }
 
     function isValidThemeId(id) {
@@ -559,15 +554,15 @@ service cloud.firestore {
     }
 
     match /userThemes/{uid} {
-      // Strictly isolated per authenticated user UID: no other user or owner can read/list/overwrite another user's theme
-      allow get: if isVerified() && request.auth.uid == uid && isValidId(uid);
+      // Owner-only theme workspace: normal members and guests follow global /themeCatalog/main and cannot customize or override themes
+      allow get: if isAdmin() && request.auth.uid == uid && isValidId(uid);
       allow list: if false;
-      allow create: if isVerified()
+      allow create: if isAdmin()
         && request.auth.uid == uid
         && isValidId(uid)
         && isValidUserThemePreference(incoming(), uid)
         && incoming().updatedAt == request.time;
-      allow update: if isVerified()
+      allow update: if isAdmin()
         && request.auth.uid == uid
         && isValidId(uid)
         && isValidUserThemePreference(incoming(), uid)
@@ -577,7 +572,7 @@ service cloud.firestore {
           'animations', 'buttonStyle', 'cardStyle', 'updatedAt'
         ])
         && incoming().updatedAt == request.time;
-      allow delete: if isVerified() && request.auth.uid == uid && isValidId(uid);
+      allow delete: if isAdmin() && request.auth.uid == uid && isValidId(uid);
     }
 
     match /themeCatalog/{docId} {

@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   History,
-  Lock,
   LogOut,
   Pause,
   Play,
@@ -34,6 +33,7 @@ import { DeepMapSidebar } from './DeepMapSidebar';
 import { TradeWithRoseLoader } from '../components/TradeWithRoseLoader';
 import { AuthCard } from '../components/AuthModal';
 import { ScreenProtectionLayer } from '../components/ScreenProtectionLayer';
+import { PremiumAccessGate } from '../components/PremiumAccessGate';
 
 const TIMEFRAMES: DataViewTimeframe[] = ['1m', '3m', '5m', '15m', '30m', '1h', '4h', '1d'];
 const EXCHANGES: Array<{ id: DataViewExchangeMode; label: string }> = [
@@ -227,6 +227,7 @@ export function DeepMapApp({ standalone = false, onBackToMainSite }: DeepMapAppP
   } = useDataViewStream({
     user,
     authReady,
+    feature: 'deep-data',
     symbol,
     exchangeMode,
     timeframe,
@@ -483,40 +484,15 @@ export function DeepMapApp({ standalone = false, onBackToMainSite }: DeepMapAppP
             backLabel="Back to Main Site"
           />
         ) : (
-          <div className="w-full max-w-lg rounded-2xl border border-cyan-500/30 bg-[#050D1E] p-8 text-center shadow-2xl space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-500/10 text-amber-300">
-              <Lock className="h-7 w-7" />
-            </div>
-            <h1 className="font-display text-2xl font-bold text-white">
-              DeepMap Access Restricted
-            </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              {access?.reason === 'disabled'
-                ? 'DeepMap access is currently disabled by the site administrator.'
-                : access?.reason === 'admin_only'
-                  ? 'This workspace is currently set to Admin-Only access in the Owner Panel.'
-                  : 'Your signed-in account does not currently have access permissions enabled.'}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => void signOutUser()}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-200 hover:text-white cursor-pointer"
-              >
-                Sign Out ({user.email})
-              </button>
-              {onBackToMainSite && !isDedicatedHost && (
-                <button
-                  type="button"
-                  onClick={onBackToMainSite}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 px-4 py-2 text-sm font-medium text-cyan-200 hover:bg-cyan-500/10 cursor-pointer"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Main Site
-                </button>
-              )}
-            </div>
-          </div>
+          <PremiumAccessGate
+            feature="deep-data"
+            user={user}
+            access={access}
+            onRefreshAccess={refreshNow}
+            onSignOut={signOutUser}
+            onBackToMainSite={onBackToMainSite}
+            isDedicatedHost={isDedicatedHost}
+          />
         )}
       </div>
     );

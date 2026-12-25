@@ -11,12 +11,14 @@ import {
   parseTimeframe,
   requireDataPlatformAdmin,
   requireDataViewAccess,
+  requireDataViewAccessForFeature,
   sanitizeDataViewConfig,
   sanitizeSymbolParam,
   saveDataViewConfigToDisk,
   verifyFirebaseUserToken,
   type DataPlatformAuthRequest,
 } from './config.ts';
+import { getOwnerPanelStore } from '../ownerPanelStore.ts';
 import {
   broadcastSessionInvalidation,
   extractAuthCredentials,
@@ -142,6 +144,11 @@ export function createDataPlatformRouter(): express.Router {
       email: user.email,
       deviceLabel,
     });
+    getOwnerPanelStore().upsertMemberOnLogin({
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+    });
 
     // Immediately terminate any previous active browser/device session for this Gmail
     broadcastSessionInvalidation(user.email, claimed.sessionId, 'SESSION_REPLACED');
@@ -201,7 +208,8 @@ export function createDataPlatformRouter(): express.Router {
 
   router.get('/api/data-view/access', async (req: Request, res: Response) => {
     const { token, sessionId } = extractAuthCredentials(req);
-    const result = await evaluateDataViewAccess(token, sessionId);
+    const feature = req.query.feature === 'deep-data' ? 'deep-data' : 'data-view';
+    const result = await evaluateDataViewAccess(token, sessionId, feature);
     res.json(result.access);
   });
 
@@ -511,7 +519,7 @@ export function createDataPlatformRouter(): express.Router {
     });
   });
 
-  router.get('/api/data-platform/deepmap-playback', requireDataViewAccess, (req: Request, res: Response) => {
+  router.get('/api/data-platform/deepmap-playback', requireDataViewAccessForFeature('deep-data'), (req: Request, res: Response) => {
     const cfg = loadDataViewConfig();
     const symbol = sanitizeSymbolParam(req.query.symbol, cfg.defaultSymbol || 'BTCUSDT');
     const exchangeMode = parseExchangeMode(req.query.exchange, cfg.defaultExchange || 'combined');

@@ -281,25 +281,25 @@ export function TradingStudio() {
   const breakEvenWinRate = (100 / (1 + rewardMultiple)).toFixed(1);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-[#071029]/95 via-[#091230]/90 to-[#0F0C29]/95 p-5 sm:p-7 shadow-[0_22px_52px_-26px_rgba(124,58,237,0.45)]">
+    <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-violet-500/30 bg-gradient-to-br from-[#071029]/95 via-[#091230]/90 to-[#0F0C29]/95 p-3 sm:p-7 shadow-[0_22px_52px_-26px_rgba(124,58,237,0.45)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#2563EB] via-[#06B6D4] to-[#7C3AED]" />
       {/* Header & Topic Tabs */}
-      <div className="flex flex-col gap-4 border-b border-slate-800/90 pb-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-2.5 sm:gap-4 border-b border-slate-800/90 pb-3 sm:pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-sm font-medium text-sky-300">
+          <p className="text-xs sm:text-sm font-medium text-sky-300">
             Educational Simulation · Interactive Concept Model (Non-Live)
           </p>
-          <h3 className="mt-1 font-display text-2xl font-semibold text-white sm:text-3xl">
+          <h3 className="mt-0.5 sm:mt-1 font-display text-lg font-semibold text-white sm:text-3xl">
             {activeTopic.title}
           </h3>
         </div>
-        <div className="flex flex-wrap gap-1.5 rounded-xl bg-[#040918] p-1 border border-cyan-500/20">
+        <div className="flex flex-nowrap overflow-x-auto twr-tabs-scroll sm:flex-wrap sm:overflow-visible gap-1 sm:gap-1.5 rounded-xl bg-[#040918] p-1 border border-cyan-500/20">
           {TOPICS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTopic(t.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
                 topic === t.id
                   ? 'bg-gradient-to-r from-[#2563EB] via-[#06B6D4] to-[#7C3AED] text-white shadow-md shadow-blue-950/60'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
@@ -312,14 +312,14 @@ export function TradingStudio() {
       </div>
 
       {/* Two-Zone Sandbox */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-12">
+      <div className="mt-3 sm:mt-6 grid gap-3 sm:gap-6 lg:grid-cols-12">
         {/* Interactive Stage (Left 8 cols) */}
         <motion.div
           key={topic}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className="lg:col-span-8 rounded-xl border border-cyan-500/25 bg-[#030714] p-4 sm:p-5"
+          className="lg:col-span-8 rounded-xl border border-cyan-500/25 bg-[#030714] p-2.5 sm:p-5"
         >
           {topic === 'heatmap' ? (
             <div className="space-y-4">
@@ -686,12 +686,12 @@ export function TradingStudio() {
           </motion.div>
 
         {/* Control & Concept Deck (Right 4 cols) */}
-        <div className="lg:col-span-4 flex flex-col justify-between gap-5 rounded-xl border border-slate-800/90 bg-[#050B18] p-5">
-          <div className="space-y-4">
-            <p className="text-base leading-relaxed text-slate-300">{activeTopic.summary}</p>
-            <div className="rounded-lg border border-slate-800 bg-[#0A1328] p-4">
-              <div className="text-sm font-semibold text-cyan-300">Key Principle</div>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{activeTopic.keyTakeaway}</p>
+        <div className="lg:col-span-4 flex flex-col justify-between gap-3 sm:gap-5 rounded-xl border border-slate-800/90 bg-[#050B18] p-3 sm:p-5">
+          <div className="space-y-2.5 sm:space-y-4">
+            <p className="text-sm sm:text-base leading-relaxed text-slate-300">{activeTopic.summary}</p>
+            <div className="rounded-lg border border-slate-800 bg-[#0A1328] p-3 sm:p-4">
+              <div className="text-xs sm:text-sm font-semibold text-cyan-300">Key Principle</div>
+              <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-300">{activeTopic.keyTakeaway}</p>
             </div>
 
             {topic === 'heatmap' && (

@@ -1419,6 +1419,8 @@ export function EcosystemSettingsModule({
     { key: 'showSignalsApp', label: 'Show Signals App in Ecosystem & Navbar' },
     { key: 'showTradingBot', label: 'Show Trading Bot in Ecosystem & Navbar' },
     { key: 'showAcademy', label: 'Show Academy in Ecosystem & Navbar' },
+    { key: 'showRoseAiStudio', label: 'Show Rose AI Studio in Ecosystem & Navbar' },
+    { key: 'showRoseAiBusiness', label: 'Show Rose AI Business Manager in Ecosystem & Navbar' },
     { key: 'showLiveMarket', label: 'Show Live Crypto Market Section' },
     { key: 'showIntelligence', label: 'Show Trading Intelligence Studio' },
     { key: 'showVideos', label: 'Show Video Library' },

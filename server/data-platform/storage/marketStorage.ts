@@ -1,7 +1,9 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { DATA_PLATFORM_DB_PATH, DATA_PLATFORM_STORAGE_DRIVER } from '../config.ts';
+import { resetOwnerPanelStore } from '../../ownerPanelStore.ts';
 import type {
   AlertMetricType,
   DataViewCandle,
@@ -35,24 +37,151 @@ const RETENTION_MS = {
   analyticsMs: 90 * 24 * 3600_000, // 90 days
 };
 
-class SqliteMarketStorage {
+const SALVAGE_PERSISTENT_TABLES = [
+  'user_alerts',
+  'triggered_alert_history',
+  'user_settings',
+  'user_sessions',
+  'members',
+  'member_entitlements',
+  'entitlement_history',
+  'payment_settings',
+  'payment_requests',
+  'owner_audit_logs',
+] as const;
+
+interface SalvagedTableData {
+  tableName: string;
+  createSql: string | null;
+  columns: string[];
+  rows: Array<Record<string, SQLInputValue>>;
+}
+
+export class SqliteMarketStorage {
   private db!: DatabaseSync;
   private dbPath: string;
   private pruneTimer: ReturnType<typeof setInterval> | null = null;
+  private checkpointTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(dbPath: string) {
     this.dbPath = dbPath;
     this.openAndVerify();
     this.startRetentionWorker();
+    this.startCheckpointWorker();
   }
 
-  private openDbHandle(): void {
+  private ensureParentDir(): void {
+    const dir = path.dirname(this.dbPath);
+    if (dir && !fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  }
+
+  private configurePragmas(db: DatabaseSync): void {
+    db.exec('PRAGMA busy_timeout = 5000;');
+    db.exec('PRAGMA journal_mode = WAL;');
+    db.exec('PRAGMA synchronous = FULL;');
+    db.exec('PRAGMA wal_autocheckpoint = 200;');
+    db.exec('PRAGMA temp_store = MEMORY;');
+  }
+
+  private checkpointWal(mode: 'PASSIVE' | 'TRUNCATE' = 'PASSIVE'): void {
+    try {
+      this.db?.exec(`PRAGMA wal_checkpoint(${mode});`);
+    } catch {
+      // ignore transient checkpoint lock
+    }
+  }
+
+  private openDbHandle(verifyExisting: boolean): void {
+    this.ensureParentDir();
     this.db = new DatabaseSync(this.dbPath);
-    this.db.exec('PRAGMA busy_timeout = 5000;');
-    this.db.exec('PRAGMA journal_mode = WAL;');
-    this.db.exec('PRAGMA synchronous = NORMAL;');
-    this.db.exec('PRAGMA temp_store = MEMORY;');
+    this.configurePragmas(this.db);
+    if (verifyExisting) {
+      this.checkpointWal('TRUNCATE');
+      const row = this.db.prepare('PRAGMA quick_check(1);').get() as
+        | { quick_check?: string }
+        | undefined;
+      if (row && row.quick_check && row.quick_check.toLowerCase() !== 'ok') {
+        throw new Error(`SQLite integrity check failed: ${row.quick_check}`);
+      }
+    }
     this.initSchema();
+  }
+
+  private extractSalvageableTables(): SalvagedTableData[] {
+    const salvaged: SalvagedTableData[] = [];
+    if (!fs.existsSync(this.dbPath)) return salvaged;
+
+    let roDb: DatabaseSync | null = null;
+    try {
+      roDb = this.db || new DatabaseSync(this.dbPath, { readOnly: true });
+      for (const tableName of SALVAGE_PERSISTENT_TABLES) {
+        try {
+          const master = roDb
+            .prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?`)
+            .get(tableName) as { sql?: string } | undefined;
+          if (!master) continue;
+          const rows = roDb.prepare(`SELECT * FROM ${tableName}`).all() as Array<
+            Record<string, SQLInputValue>
+          >;
+          if (rows.length === 0) continue;
+          const columns = Object.keys(rows[0]);
+          if (columns.length === 0) continue;
+          salvaged.push({
+            tableName,
+            createSql: typeof master.sql === 'string' ? master.sql : null,
+            columns,
+            rows,
+          });
+        } catch {
+          // Skip damaged individual table while continuing salvage of intact tables
+        }
+      }
+    } catch {
+      // Unable to read header cleanly; proceed with clean rebuild
+    } finally {
+      if (roDb && roDb !== this.db) {
+        try {
+          roDb.close();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    return salvaged;
+  }
+
+  private restoreSalvagedTables(salvaged: SalvagedTableData[]): void {
+    if (salvaged.length === 0) return;
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      for (const entry of salvaged) {
+        if (entry.createSql) {
+          const safeSql = entry.createSql.replace(
+            /^CREATE TABLE\s+(?!IF NOT EXISTS)/i,
+            'CREATE TABLE IF NOT EXISTS ',
+          );
+          this.db.exec(safeSql);
+        }
+        const placeholders = entry.columns.map(() => '?').join(', ');
+        const colList = entry.columns.map((c) => `"${c}"`).join(', ');
+        const stmt = this.db.prepare(
+          `INSERT OR IGNORE INTO ${entry.tableName} (${colList}) VALUES (${placeholders})`,
+        );
+        for (const row of entry.rows) {
+          stmt.run(...entry.columns.map((c) => row[c] ?? null));
+        }
+      }
+      this.db.exec('COMMIT;');
+    } catch (err) {
+      try {
+        this.db.exec('ROLLBACK;');
+      } catch {
+        // ignore rollback error
+      }
+      throw err;
+    }
   }
 
   private removeCorruptDbFiles(): void {
@@ -61,7 +190,7 @@ class SqliteMarketStorage {
     } catch {
       // ignore close errors on corrupt db
     }
-    for (const suffix of ['', '-wal', '-shm']) {
+    for (const suffix of ['', '-wal', '-shm', '-journal']) {
       try {
         fs.rmSync(`${this.dbPath}${suffix}`, { force: true });
       } catch {
@@ -71,23 +200,46 @@ class SqliteMarketStorage {
   }
 
   private openAndVerify(): void {
+    const exists = fs.existsSync(this.dbPath);
     try {
-      this.openDbHandle();
-      const row = this.db.prepare('PRAGMA quick_check(1);').get() as
-        | { quick_check?: string }
-        | undefined;
-      if (row && row.quick_check && row.quick_check.toLowerCase() !== 'ok') {
-        throw new Error(`SQLite integrity check failed: ${row.quick_check}`);
-      }
+      this.openDbHandle(exists);
       this.pruneExpiredRows();
-    } catch (err) {
-      console.warn(
-        '[MarketStorage] Recovering from corrupted SQLite database:',
-        err instanceof Error ? err.message : String(err),
-      );
+      this.checkpointWal('TRUNCATE');
+    } catch {
+      const salvaged = this.extractSalvageableTables();
       this.removeCorruptDbFiles();
-      this.openDbHandle();
+      resetOwnerPanelStore();
+      this.openDbHandle(false);
+      this.restoreSalvagedTables(salvaged);
       this.pruneExpiredRows();
+      this.checkpointWal('TRUNCATE');
+      console.info(
+        `[MarketStorage] Database repaired cleanly${salvaged.length > 0 ? ` (preserved ${salvaged.length} table(s))` : ''}.`,
+      );
+    }
+  }
+
+  private startCheckpointWorker(): void {
+    this.checkpointTimer = setInterval(() => {
+      this.checkpointWal('PASSIVE');
+    }, 60_000);
+    if (this.checkpointTimer.unref) this.checkpointTimer.unref();
+  }
+
+  public close(): void {
+    if (this.pruneTimer) {
+      clearInterval(this.pruneTimer);
+      this.pruneTimer = null;
+    }
+    if (this.checkpointTimer) {
+      clearInterval(this.checkpointTimer);
+      this.checkpointTimer = null;
+    }
+    this.checkpointWal('TRUNCATE');
+    try {
+      this.db.close();
+    } catch {
+      // ignore close error on shutdown
     }
   }
 
@@ -1199,6 +1351,10 @@ class SqliteMarketStorage {
     return { revoked: true };
   }
 
+  getDatabase(): DatabaseSync {
+    return this.db;
+  }
+
   getStorageDiagnostics(): StorageDiagnostics {
     const tableDefs: Array<{ table: string; purpose: string; retention: string }> = [
       { table: 'historical_candles', purpose: 'Multi-exchange OHLCV & taker volume bars', retention: '1m-5m: 7d · 15m-30m: 30d · 1h+: 365d' },
@@ -1248,3 +1404,11 @@ export function getMarketStorage(): SqliteMarketStorage {
   }
   return storageInstance;
 }
+
+export function closeMarketStorage(): void {
+  if (!storageInstance) return;
+  storageInstance.close();
+  storageInstance = null;
+  resetOwnerPanelStore();
+}
+

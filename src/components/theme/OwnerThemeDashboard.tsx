@@ -173,7 +173,7 @@ export function OwnerThemeDashboard({ currentDraftPrefs }: OwnerThemeDashboardPr
                 Owner Theme Management Dashboard
               </h3>
               <p className="mt-0.5 text-xs text-amber-200/80">
-                Control which themes are published to users, configure new-user defaults, upload custom media, and curate presets. Your own personal theme stays strictly independent from all users.
+                Only authorized Owners can view and manage website themes. Changes published here apply globally across the entire website and cannot be overridden by members.
               </p>
             </div>
           </div>

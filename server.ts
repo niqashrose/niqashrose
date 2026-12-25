@@ -56,11 +56,12 @@ import {
   saveSiteCmsState,
 } from './server/siteCmsStore.ts';
 import { createDataPlatformRouter } from './server/data-platform/routes.ts';
+import { createOwnerPanelRouter } from './server/ownerRoutes.ts';
 import {
   startLiquidationHub,
   stopLiquidationHub,
 } from './server/data-platform/engines/liquidationHub.ts';
-import { getMarketStorage } from './server/data-platform/storage/marketStorage.ts';
+import { closeMarketStorage, getMarketStorage } from './server/data-platform/storage/marketStorage.ts';
 import {
   requireAuthenticatedAdminSession,
   requireAuthenticatedSession,
@@ -76,6 +77,32 @@ import {
   createDefaultOwnerThemeCatalog,
   sanitizeOwnerThemeCatalog,
 } from './src/utils/themeManager.ts';
+import {
+  WEBSITE_THEME_IDS,
+  applyWebsiteThemeAction,
+  createDefaultWebsiteThemeState,
+  isValidWebsiteThemeAction,
+  isValidWebsiteThemeId,
+  sanitizeWebsiteThemeState,
+  type WebsiteThemeRegistryState,
+} from './src/types/websiteTheme.ts';
+import {
+  createDefaultExperience3DConfig,
+  sanitizeExperience3DConfig,
+  type Experience3DConfigState,
+} from './src/types/experience3d.ts';
+import {
+  DEFAULT_ANDROID_APK_URL,
+  isValidApkAppId,
+  resolveApkDownloadTarget,
+  VALID_APK_APP_IDS,
+} from './server/apkDownload.ts';
+import {
+  buildAppShareUrl,
+  getAllCatalogApps,
+  normalizeAppImageUrl,
+  resolveAppFromConfig,
+} from './src/utils/appCatalog.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
@@ -88,6 +115,8 @@ const HERO_VIDEOS_CONFIG_PATH = path.join(UPLOADS_DIR, 'hero-videos-config.json'
 const BACKGROUND_MUSIC_CONFIG_PATH = path.join(UPLOADS_DIR, 'background-music-config.json');
 const WHATSAPP_SUPPORT_CONFIG_PATH = path.join(UPLOADS_DIR, 'whatsapp-support-config.json');
 const THEME_CATALOG_CONFIG_PATH = path.join(UPLOADS_DIR, 'theme-catalog-config.json');
+const WEBSITE_THEMES_CONFIG_PATH = path.join(UPLOADS_DIR, 'website-themes-config.json');
+const EXPERIENCE_3D_CONFIG_PATH = path.join(UPLOADS_DIR, 'experience-3d-config.json');
 
 if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -219,6 +248,8 @@ interface SeoSnapshot {
     signals: { apkUrl: string; apkFilename: string; enabled: boolean; comingSoon: boolean };
     'trading-bot': { apkUrl: string; apkFilename: string; enabled: boolean; comingSoon: boolean };
     academy: { apkUrl: string; apkFilename: string; enabled: boolean; comingSoon: boolean };
+    'rose-ai-studio': { apkUrl: string; apkFilename: string; enabled: boolean; comingSoon: boolean };
+    'rose-ai-business': { apkUrl: string; apkFilename: string; enabled: boolean; comingSoon: boolean };
   };
   customSlugs: string[];
   updatedAt: number;
@@ -229,7 +260,7 @@ const DEFAULT_SEO_SNAPSHOT: SeoSnapshot = {
   defaultTitle: 'Trade With Rose — The Future of Intelligent Crypto Trading',
   defaultDescription:
     'Explore Trade With Rose: cryptocurrency trading signals, automation technology, educational academy, live market charts, and AI-powered market structure intelligence.',
-  defaultImage: '/assets/images/hero_crypto_vault_1794703794245.jpg',
+  defaultImage: '/assets/images/animated_pro_og_preview.jpg',
   routes: {
     '/apps/signals': {
       title: 'Trade With Rose Signals App — Official Download & Features',
@@ -249,11 +280,25 @@ const DEFAULT_SEO_SNAPSHOT: SeoSnapshot = {
         'Master cryptocurrency price delivery, institutional liquidity sweeps, Fair Value Gaps, Order Blocks, and risk management with Trade With Rose Academy.',
       image: '/assets/images/academy_mastery_hub_1794703796094.jpg',
     },
+    '/apps/rose-ai-studio': {
+      title: 'Rose AI Studio — Your All-in-One AI Creation & Model Studio',
+      description:
+        'Create AI videos, images, voice and music, train custom voice and character animation models, and save and reuse AI models inside Rose AI Studio.',
+      image: '/assets/images/rose_ai_studio_cover_1798043761404.jpg',
+    },
+    '/apps/rose-ai-business': {
+      title: 'Rose AI Business Manager — Your Intelligent AI Business Assistant',
+      description:
+        'Unify Facebook, Instagram, WhatsApp Business, TikTok, and Discord with AI customer replies, unified inbox, post creation, analytics, and owner approval controls.',
+      image: '/assets/images/rose_ai_business_cover_1798043764873.jpg',
+    },
   },
   apps: {
     signals: { apkUrl: '', apkFilename: '', enabled: false, comingSoon: true },
     'trading-bot': { apkUrl: '', apkFilename: '', enabled: false, comingSoon: true },
     academy: { apkUrl: '', apkFilename: '', enabled: false, comingSoon: true },
+    'rose-ai-studio': { apkUrl: '', apkFilename: '', enabled: false, comingSoon: true },
+    'rose-ai-business': { apkUrl: '', apkFilename: '', enabled: false, comingSoon: true },
   },
   customSlugs: [],
   updatedAt: 0,
@@ -288,19 +333,30 @@ function getEffectiveSeoSnapshot(): SeoSnapshot {
   const existing = loadSeoSnapshotFromDisk();
   const published = getPublishedConfigFromStore() as Record<string, any> | null;
   if (!published) {
+    if (!existing.defaultImage || existing.defaultImage === '/assets/images/hero_crypto_vault_1794703794245.jpg') {
+      return { ...existing, defaultImage: '/assets/images/animated_pro_og_preview.jpg' };
+    }
     return existing;
   }
   const seo = (published.seo || {}) as Record<string, string>;
   const signals = (published.signalsApp || {}) as Record<string, any>;
   const bot = (published.tradingBot || {}) as Record<string, any>;
   const academy = (published.academy || {}) as Record<string, any>;
+  const studio = (published.roseAiStudio || {}) as Record<string, any>;
+  const business = (published.roseAiBusiness || {}) as Record<string, any>;
   const state = loadSiteCmsState();
+
+  const rawDefaultImage = String(seo.ogImageUrl || published.heroBannerUrl || existing.defaultImage || '');
+  const resolvedDefaultImage =
+    !rawDefaultImage || rawDefaultImage === '/assets/images/hero_crypto_vault_1794703794245.jpg'
+      ? '/assets/images/animated_pro_og_preview.jpg'
+      : rawDefaultImage;
 
   return {
     brandName: String(published.brandName || existing.brandName),
     defaultTitle: String(seo.siteTitle || existing.defaultTitle),
     defaultDescription: String(seo.metaDescription || existing.defaultDescription),
-    defaultImage: String(seo.ogImageUrl || published.heroBannerUrl || existing.defaultImage),
+    defaultImage: resolvedDefaultImage,
     routes: {
       ...existing.routes,
       '/apps/signals': {
@@ -330,25 +386,77 @@ function getEffectiveSeoSnapshot(): SeoSnapshot {
           academy.socialImageUrl || academy.showcaseImageUrl || existing.routes['/apps/academy'].image,
         ),
       },
+      '/apps/rose-ai-studio': {
+        title: String(
+          studio.socialTitle ||
+            studio.title ||
+            existing.routes['/apps/rose-ai-studio']?.title ||
+            DEFAULT_SEO_SNAPSHOT.routes['/apps/rose-ai-studio'].title,
+        ),
+        description: String(
+          studio.socialDescription ||
+            studio.description ||
+            existing.routes['/apps/rose-ai-studio']?.description ||
+            DEFAULT_SEO_SNAPSHOT.routes['/apps/rose-ai-studio'].description,
+        ),
+        image: String(
+          studio.socialImageUrl ||
+            studio.showcaseImageUrl ||
+            existing.routes['/apps/rose-ai-studio']?.image ||
+            DEFAULT_SEO_SNAPSHOT.routes['/apps/rose-ai-studio'].image,
+        ),
+      },
+      '/apps/rose-ai-business': {
+        title: String(
+          business.socialTitle ||
+            business.title ||
+            existing.routes['/apps/rose-ai-business']?.title ||
+            DEFAULT_SEO_SNAPSHOT.routes['/apps/rose-ai-business'].title,
+        ),
+        description: String(
+          business.socialDescription ||
+            business.description ||
+            existing.routes['/apps/rose-ai-business']?.description ||
+            DEFAULT_SEO_SNAPSHOT.routes['/apps/rose-ai-business'].description,
+        ),
+        image: String(
+          business.socialImageUrl ||
+            business.showcaseImageUrl ||
+            existing.routes['/apps/rose-ai-business']?.image ||
+            DEFAULT_SEO_SNAPSHOT.routes['/apps/rose-ai-business'].image,
+        ),
+      },
     },
     apps: {
       signals: {
-        apkUrl: String(signals.androidApkUrl || existing.apps.signals.apkUrl || ''),
-        apkFilename: String(signals.apkFilename || existing.apps.signals.apkFilename || 'trade-with-rose-signals.apk'),
-        enabled: signals.apkEnabled !== undefined ? signals.apkEnabled !== false : existing.apps.signals.enabled,
-        comingSoon: signals.comingSoon !== undefined ? Boolean(signals.comingSoon) : existing.apps.signals.comingSoon,
+        apkUrl: String(signals.androidApkUrl || existing.apps.signals?.apkUrl || ''),
+        apkFilename: String(signals.apkFilename || existing.apps.signals?.apkFilename || 'trade-with-rose-signals.apk'),
+        enabled: signals.apkEnabled !== undefined ? signals.apkEnabled !== false : Boolean(existing.apps.signals?.enabled),
+        comingSoon: signals.comingSoon !== undefined ? Boolean(signals.comingSoon) : (existing.apps.signals?.comingSoon ?? true),
       },
       'trading-bot': {
-        apkUrl: String(bot.androidUrl || existing.apps['trading-bot'].apkUrl || ''),
-        apkFilename: String(bot.apkFilename || existing.apps['trading-bot'].apkFilename || 'trade-with-rose-bot.apk'),
-        enabled: bot.apkEnabled !== undefined ? bot.apkEnabled !== false : existing.apps['trading-bot'].enabled,
-        comingSoon: bot.comingSoon !== undefined ? Boolean(bot.comingSoon) : existing.apps['trading-bot'].comingSoon,
+        apkUrl: String(bot.androidUrl || existing.apps['trading-bot']?.apkUrl || ''),
+        apkFilename: String(bot.apkFilename || existing.apps['trading-bot']?.apkFilename || 'trade-with-rose-bot.apk'),
+        enabled: bot.apkEnabled !== undefined ? bot.apkEnabled !== false : Boolean(existing.apps['trading-bot']?.enabled),
+        comingSoon: bot.comingSoon !== undefined ? Boolean(bot.comingSoon) : (existing.apps['trading-bot']?.comingSoon ?? true),
       },
       academy: {
-        apkUrl: String(academy.androidApkUrl || academy.appUrl || existing.apps.academy.apkUrl || ''),
-        apkFilename: String(academy.apkFilename || existing.apps.academy.apkFilename || 'trade-with-rose-academy.apk'),
-        enabled: academy.apkEnabled !== undefined ? academy.apkEnabled !== false : existing.apps.academy.enabled,
-        comingSoon: academy.comingSoon !== undefined ? Boolean(academy.comingSoon) : existing.apps.academy.comingSoon,
+        apkUrl: String(academy.androidApkUrl || academy.appUrl || existing.apps.academy?.apkUrl || ''),
+        apkFilename: String(academy.apkFilename || existing.apps.academy?.apkFilename || 'trade-with-rose-academy.apk'),
+        enabled: academy.apkEnabled !== undefined ? academy.apkEnabled !== false : Boolean(existing.apps.academy?.enabled),
+        comingSoon: academy.comingSoon !== undefined ? Boolean(academy.comingSoon) : (existing.apps.academy?.comingSoon ?? true),
+      },
+      'rose-ai-studio': {
+        apkUrl: String(studio.androidApkUrl || existing.apps['rose-ai-studio']?.apkUrl || ''),
+        apkFilename: String(studio.apkFilename || existing.apps['rose-ai-studio']?.apkFilename || 'rose-ai-studio.apk'),
+        enabled: studio.apkEnabled !== undefined ? studio.apkEnabled !== false : (existing.apps['rose-ai-studio']?.enabled ?? true),
+        comingSoon: studio.comingSoon !== undefined ? Boolean(studio.comingSoon) : (existing.apps['rose-ai-studio']?.comingSoon ?? true),
+      },
+      'rose-ai-business': {
+        apkUrl: String(business.androidApkUrl || existing.apps['rose-ai-business']?.apkUrl || ''),
+        apkFilename: String(business.apkFilename || existing.apps['rose-ai-business']?.apkFilename || 'rose-ai-business-manager.apk'),
+        enabled: business.apkEnabled !== undefined ? business.apkEnabled !== false : (existing.apps['rose-ai-business']?.enabled ?? true),
+        comingSoon: business.comingSoon !== undefined ? Boolean(business.comingSoon) : (existing.apps['rose-ai-business']?.comingSoon ?? true),
       },
     },
     customSlugs:
@@ -367,31 +475,132 @@ function escapeHtmlAttr(str: string): string {
     .replace(/>/g, '&gt;');
 }
 
+function escapeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+}
+
 function getBaseUrl(req: Request): string {
   if (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL') {
     return process.env.APP_URL.replace(/\/+$/, '');
   }
-  return `${req.protocol}://${req.get('host')}`.replace(/\/+$/, '');
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim();
+  const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+    .split(',')[0]
+    .trim();
+  const proto = forwardedProto || req.protocol || 'https';
+  const host = forwardedHost || req.get('host') || 'localhost:3000';
+  return `${proto}://${host}`.replace(/\/+$/, '');
+}
+
+function toAbsoluteUrl(rawUrl: string, baseUrl: string): string {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return `${baseUrl}/assets/images/animated_pro_og_preview.jpg`;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `${baseUrl}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+}
+
+function buildEffectiveAppCatalogConfig(snapshot: SeoSnapshot): Record<string, any> {
+  const published = (getPublishedConfigFromStore() as Record<string, any> | null) || {};
+  const routes = snapshot.routes || {};
+  const mergeApp = (
+    existing: unknown,
+    routeKey: string,
+    snapApp: { apkUrl: string; apkFilename: string; enabled: boolean; comingSoon: boolean } | undefined,
+    extra: Record<string, any> = {},
+  ) => {
+    const rec = existing && typeof existing === 'object' ? (existing as Record<string, any>) : {};
+    const routeMeta = routes[routeKey];
+    return {
+      ...rec,
+      ...extra,
+      socialTitle: rec.socialTitle || routeMeta?.title || '',
+      socialDescription: rec.socialDescription || routeMeta?.description || '',
+      socialImageUrl: normalizeAppImageUrl(
+        rec.socialImageUrl || routeMeta?.image || '',
+        '',
+      ),
+      showcaseImageUrl: normalizeAppImageUrl(
+        rec.showcaseImageUrl || routeMeta?.image || '',
+        '',
+      ),
+      androidApkUrl: rec.androidApkUrl || snapApp?.apkUrl || '',
+      apkFilename: rec.apkFilename || snapApp?.apkFilename || '',
+      apkEnabled: rec.apkEnabled !== undefined ? rec.apkEnabled : snapApp?.enabled ?? true,
+      comingSoon: rec.comingSoon !== undefined ? rec.comingSoon : snapApp?.comingSoon ?? false,
+    };
+  };
+
+  return {
+    ...published,
+    brandName: published.brandName || snapshot.brandName || 'Trade With Rose',
+    signalsApp: mergeApp(published.signalsApp, '/apps/signals', snapshot.apps?.signals),
+    tradingBot: mergeApp(published.tradingBot, '/apps/trading-bot', snapshot.apps?.['trading-bot'], {
+      androidUrl:
+        (published.tradingBot as Record<string, any> | undefined)?.androidUrl ||
+        snapshot.apps?.['trading-bot']?.apkUrl ||
+        '',
+    }),
+    academy: mergeApp(published.academy, '/apps/academy', snapshot.apps?.academy),
+    roseAiStudio: mergeApp(
+      published.roseAiStudio,
+      '/apps/rose-ai-studio',
+      snapshot.apps?.['rose-ai-studio'],
+    ),
+    roseAiBusiness: mergeApp(
+      published.roseAiBusiness,
+      '/apps/rose-ai-business',
+      snapshot.apps?.['rose-ai-business'],
+    ),
+  };
 }
 
 function injectCrawlerMeta(html: string, req: Request, snapshot: SeoSnapshot): string {
   const rawPath = (req.originalUrl || req.path || '/').split('?')[0];
   const cleanPath = rawPath.replace(/\/+$/, '') || '/';
-  const normalizedPath = cleanPath === '/apps/bot' ? '/apps/trading-bot' : cleanPath === '/academy' ? '/apps/academy' : cleanPath;
-  const routeMeta = snapshot.routes[normalizedPath] || snapshot.routes[cleanPath];
-
-  const title = routeMeta?.title || snapshot.defaultTitle;
-  const description = routeMeta?.description || snapshot.defaultDescription;
-  const rawImg = routeMeta?.image || snapshot.defaultImage;
   const baseUrl = getBaseUrl(req);
-  const absImg = rawImg.startsWith('http') ? rawImg : `${baseUrl}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`;
-  const canonical = `${baseUrl}${cleanPath === '/' ? '' : cleanPath}`;
+
+  const effectiveConfig = buildEffectiveAppCatalogConfig(snapshot);
+  const appEntry = resolveAppFromConfig(effectiveConfig, cleanPath);
+
+  const normalizedPath =
+    cleanPath === '/apps/bot'
+      ? '/apps/trading-bot'
+      : cleanPath === '/academy'
+        ? '/apps/academy'
+        : cleanPath;
+  const routeMeta =
+    snapshot.routes[normalizedPath] ||
+    snapshot.routes[cleanPath] ||
+    (appEntry ? snapshot.routes[appEntry.legacyPath] : undefined);
+
+  const title = appEntry
+    ? appEntry.socialTitle || `${appEntry.title} — Trade With Rose`
+    : routeMeta?.title || snapshot.defaultTitle;
+  const description = appEntry
+    ? appEntry.socialDescription || appEntry.shortDescription || appEntry.description
+    : routeMeta?.description || snapshot.defaultDescription;
+  const rawImg = appEntry
+    ? normalizeAppImageUrl(
+        appEntry.socialImageUrl || appEntry.coverImage,
+        snapshot.defaultImage,
+      )
+    : normalizeAppImageUrl(routeMeta?.image, snapshot.defaultImage);
+  const absImg = toAbsoluteUrl(rawImg, baseUrl);
+  const canonical = appEntry
+    ? buildAppShareUrl(baseUrl, appEntry.sharePath)
+    : `${baseUrl}${cleanPath === '/' ? '' : cleanPath}`;
+  const siteName = 'Trade With Rose';
 
   const safeTitle = escapeHtmlAttr(title);
   const safeDesc = escapeHtmlAttr(description);
   const safeImg = escapeHtmlAttr(absImg);
   const safeUrl = escapeHtmlAttr(canonical);
-  const safeBrand = escapeHtmlAttr(snapshot.brandName);
+  const safeBrand = escapeHtmlAttr(siteName);
+  const safeImgAlt = escapeHtmlAttr(
+    appEntry ? `${appEntry.title} cover preview` : `${siteName} preview`,
+  );
 
   let out = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
   out = out.replace(
@@ -407,6 +616,18 @@ function injectCrawlerMeta(html: string, req: Request, snapshot: SeoSnapshot): s
     `<meta property="og:description" content="${safeDesc}" />`,
   );
   out = out.replace(
+    /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:type" content="website" />`,
+  );
+  out = out.replace(
+    /<meta\s+property="og:site_name"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:site_name" content="${safeBrand}" />`,
+  );
+  out = out.replace(
+    /<meta\s+name="twitter:card"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+  );
+  out = out.replace(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:title" content="${safeTitle}" />`,
   );
@@ -415,15 +636,70 @@ function injectCrawlerMeta(html: string, req: Request, snapshot: SeoSnapshot): s
     `<meta name="twitter:description" content="${safeDesc}" />`,
   );
 
-  const extraTags = [
+  out = out.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/gi, '');
+  out = out.replace(/<meta\s+property="og:(?:url|image(?::[^"]+)?)"\s+content="[^"]*"\s*\/?>\s*/gi, '');
+  out = out.replace(/<meta\s+name="twitter:(?:url|image(?::[^"]+)?)"\s+content="[^"]*"\s*\/?>\s*/gi, '');
+
+  const lowerImgPath = absImg.toLowerCase();
+  const imgMime = lowerImgPath.endsWith('.png')
+    ? 'image/png'
+    : lowerImgPath.endsWith('.webp')
+      ? 'image/webp'
+      : 'image/jpeg';
+
+  const extraTagsList = [
     `<link rel="canonical" href="${safeUrl}" />`,
     `<meta property="og:url" content="${safeUrl}" />`,
     `<meta property="og:image" content="${safeImg}" />`,
-    `<meta property="og:site_name" content="${safeBrand}" />`,
+    `<meta property="og:image:secure_url" content="${safeImg}" />`,
+    `<meta property="og:image:type" content="${imgMime}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${safeImgAlt}" />`,
+    `<meta name="twitter:url" content="${safeUrl}" />`,
     `<meta name="twitter:image" content="${safeImg}" />`,
-  ].join('\n    ');
+    `<meta name="twitter:image:alt" content="${safeImgAlt}" />`,
+  ];
 
-  return out.replace('</head>', `    ${extraTags}\n  </head>`);
+  if (appEntry) {
+    const appJsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: appEntry.title,
+      alternateName: appEntry.subtitle || undefined,
+      applicationCategory: appEntry.category || 'FinanceApplication',
+      operatingSystem: appEntry.minAndroidVersion
+        ? `Android (${appEntry.minAndroidVersion})`
+        : 'Android',
+      softwareVersion: appEntry.version || undefined,
+      datePublished: appEntry.releaseDate || undefined,
+      fileSize: appEntry.apkFileSize || undefined,
+      description: appEntry.shortDescription || appEntry.description,
+      image: absImg,
+      screenshot: appEntry.screenshots.slice(0, 6).map((shot) => toAbsoluteUrl(shot, baseUrl)),
+      url: canonical,
+      author: {
+        '@type': 'Organization',
+        name: appEntry.developer || siteName,
+        url: baseUrl,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: siteName,
+        url: baseUrl,
+      },
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+    };
+    extraTagsList.push(
+      `<script type="application/ld+json">${escapeJsonLd(appJsonLd)}</script>`,
+    );
+  }
+
+  return out.replace('</head>', `    ${extraTagsList.join('\n    ')}\n  </head>`);
 }
 
 // ============================================================================
@@ -634,7 +910,7 @@ async function startServer(): Promise<void> {
   });
 
   // Comprehensive Multi-Exchange Market Overview (Global BTC Dom, Trending, Provider Health)
-  app.get('/api/market/overview', requireAuthenticatedSession, async (_req, res) => {
+  app.get('/api/market/overview', async (_req, res) => {
     try {
       const overview = await getMarketOverview();
       res.json(overview);
@@ -646,7 +922,7 @@ async function startServer(): Promise<void> {
   });
 
   // Separated Spot & USDT Perpetual Futures Tickers across Binance, Bybit, OKX, and MEXC
-  app.get('/api/market/tickers', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/tickers', async (req, res) => {
     const rawType = String(req.query.marketType || 'spot').toLowerCase();
     const marketType: MarketCategory = rawType === 'futures' ? 'futures' : 'spot';
     const rawEx = String(req.query.exchange || 'all').toLowerCase();
@@ -669,7 +945,7 @@ async function startServer(): Promise<void> {
   });
 
   // Exchange-Native OHLCV Candlesticks (1m, 3m, 5m, 15m, 30m, 1h, 4h, 12h, 1d, 1w, 1M, 1Y)
-  app.get('/api/market/klines', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/klines', async (req, res) => {
     const rawEx = String(req.query.exchange || 'binance').toLowerCase();
     const exchange: ExchangeId =
       rawEx === 'bybit' || rawEx === 'okx' || rawEx === 'mexc' ? rawEx : 'binance';
@@ -707,7 +983,7 @@ async function startServer(): Promise<void> {
   });
 
   // Genuine Exchange Order Book Depth Snapshot (Bid/Ask resting liquidity)
-  app.get('/api/market/orderbook', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/orderbook', async (req, res) => {
     const rawEx = String(req.query.exchange || 'binance').toLowerCase();
     const exchange: ExchangeId =
       rawEx === 'bybit' || rawEx === 'okx' || rawEx === 'mexc' ? rawEx : 'binance';
@@ -727,7 +1003,7 @@ async function startServer(): Promise<void> {
   });
 
   // Dedicated Coin Market Details across Exchanges (Spot & Futures kept strictly separate)
-  app.get('/api/market/details/:baseSymbol', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/details/:baseSymbol', async (req, res) => {
     const sym = String(req.params.baseSymbol || 'BTC');
     try {
       const details = await getAssetDetails(sym);
@@ -740,7 +1016,7 @@ async function startServer(): Promise<void> {
   });
 
   // Live Wilder RSI Heatmap (Futures-Only perpetual contracts, never Spot or stored)
-  app.get('/api/market/rsi-heatmap', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/rsi-heatmap', async (req, res) => {
     const rawEx = String(req.query.exchange || 'all').toLowerCase();
     const exchange: 'all' | ExchangeId =
       rawEx === 'binance' || rawEx === 'bybit' || rawEx === 'okx' || rawEx === 'mexc'
@@ -795,7 +1071,7 @@ async function startServer(): Promise<void> {
   });
 
   // Live Futures-Only Multi-Timeframe Crypto Bubbles (strictly active USDT Perpetuals)
-  app.get('/api/market/futures/bubbles', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/futures/bubbles', async (req, res) => {
     const rawEx = String(req.query.exchange || 'all').toLowerCase();
     const exchange: 'all' | ExchangeId =
       rawEx === 'binance' || rawEx === 'bybit' || rawEx === 'okx' || rawEx === 'mexc'
@@ -827,7 +1103,7 @@ async function startServer(): Promise<void> {
   });
 
   // Real-Time Confirmed FVG Scanner (15m / 1h / 1d Closed-Candle Patterns)
-  app.get('/api/market/futures/fvg-scanner', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/futures/fvg-scanner', async (req, res) => {
     const rawEx = String(req.query.exchange || 'binance').toLowerCase();
     const exchange: 'all' | ExchangeId =
       rawEx === 'binance' || rawEx === 'bybit' || rawEx === 'okx' || rawEx === 'mexc'
@@ -867,7 +1143,7 @@ async function startServer(): Promise<void> {
   });
 
   // Real-Time Multi-Exchange Spot & Futures Listing Scanner for Selected Token
-  app.get('/api/market/token-exchanges', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/token-exchanges', async (req, res) => {
     const rawSymbol = String(req.query.symbol || '').trim();
     const forceRefresh = String(req.query.refresh || '') === '1';
 
@@ -913,7 +1189,7 @@ async function startServer(): Promise<void> {
   });
 
   // Real-Time Multi-Exchange Futures Wall (Long vs Short), Spot Wall (Buy vs Sell), Live Volumes & 1H Change for Selected Token
-  app.get('/api/market/token-walls', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/token-walls', async (req, res) => {
     const rawSymbol = String(req.query.symbol || '').trim();
     const forceRefresh = String(req.query.refresh || '') === '1';
 
@@ -969,7 +1245,7 @@ async function startServer(): Promise<void> {
   });
 
   // Real-Time Multi-Exchange Resting Limit Order Lines (Futures Long/Short + Spot Buy/Sell)
-  app.get('/api/market/token-large-orders', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/token-large-orders', async (req, res) => {
     const rawSymbol = String(req.query.symbol || '').trim();
     const futuresMinRaw = Number(req.query.futuresMin);
     const spotMinRaw = Number(req.query.spotMin);
@@ -1026,7 +1302,7 @@ async function startServer(): Promise<void> {
   });
 
   // Live 1H >= 15% Futures Movers with 1-Hour Sticky Retention
-  app.get('/api/market/futures/alerts-1h', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/futures/alerts-1h', async (req, res) => {
     const forceRefresh = String(req.query.refresh || '') === '1';
     try {
       const payload = await getLiveFutures1hAlerts(forceRefresh);
@@ -1045,7 +1321,7 @@ async function startServer(): Promise<void> {
   });
 
   // On-demand single Futures contract multi-timeframe percentage changes (1m..24h)
-  app.get('/api/market/futures/contract-changes', requireAuthenticatedSession, async (req, res) => {
+  app.get('/api/market/futures/contract-changes', async (req, res) => {
     const rawEx = String(req.query.exchange || 'binance').toLowerCase();
     const exchange: ExchangeId =
       rawEx === 'bybit' || rawEx === 'okx' || rawEx === 'mexc' ? rawEx : 'binance';
@@ -1061,7 +1337,7 @@ async function startServer(): Promise<void> {
   });
 
   // Transient CoinGecko Market Cap lookup
-  app.get('/api/market/bubbles/caps', requireAuthenticatedSession, async (_req, res) => {
+  app.get('/api/market/bubbles/caps', async (_req, res) => {
     const caps = await getLiveBubbleMarketCaps();
     if (caps.status === 'unavailable') {
       res.status(503).json(caps);
@@ -1071,7 +1347,7 @@ async function startServer(): Promise<void> {
   });
 
   // Centralized Server-Sent Events (SSE) live ticker & health stream (avoids N*6 upstream exchange WS per visitor)
-  app.get('/api/market/stream', requireAuthenticatedSession, (req, res) => {
+  app.get('/api/market/stream', (req, res) => {
     registerSseClient(req, res);
   });
 
@@ -1408,7 +1684,13 @@ async function startServer(): Promise<void> {
   app.post('/api/analytics/download', (req, res) => {
     const body = (req.body || {}) as { appId?: unknown };
     const appId = String(body.appId || '');
-    if (appId !== 'signals' && appId !== 'trading-bot' && appId !== 'academy') {
+    if (
+      appId !== 'signals' &&
+      appId !== 'trading-bot' &&
+      appId !== 'academy' &&
+      appId !== 'rose-ai-studio' &&
+      appId !== 'rose-ai-business'
+    ) {
       res.status(400).json({ error: 'Invalid appId.' });
       return;
     }
@@ -2059,16 +2341,179 @@ async function startServer(): Promise<void> {
     }
   });
 
-  // Authenticated background image/video upload for Theme Studio (enforces Owner upload policy & MIME/size limits)
-  app.post('/api/theme/upload', requireAuthenticatedSession, (req: any, res: Response) => {
-    const isOwner = Boolean(req.authUser?.isAdmin);
-    const { catalog } = readThemeCatalogFromDisk();
-    if (!isOwner && !catalog.allowUserBackgroundUploads) {
-      res.status(403).json({
-        error: 'Custom background uploads are currently restricted to Owner/Admin accounts.',
-      });
-      return;
+  // ============================================================================
+  // Website Settings -> Website Themes (Original View vs Animated Pro View)
+  // Server-persisted approval workflow & active public theme selection
+  // ============================================================================
+  function readWebsiteThemeStateFromDisk() {
+    try {
+      if (fs.existsSync(WEBSITE_THEMES_CONFIG_PATH)) {
+        const parsed = JSON.parse(fs.readFileSync(WEBSITE_THEMES_CONFIG_PATH, 'utf8'));
+        return sanitizeWebsiteThemeState(parsed?.state || parsed);
+      }
+    } catch {
+      // fall back to safe defaults (Original View active, Animated Pro View pending approval)
     }
+    return createDefaultWebsiteThemeState();
+  }
+
+  function writeWebsiteThemeStateToDisk(state: WebsiteThemeRegistryState) {
+    const tmpPath = `${WEBSITE_THEMES_CONFIG_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify({ state }, null, 2), 'utf8');
+    fs.renameSync(tmpPath, WEBSITE_THEMES_CONFIG_PATH);
+  }
+
+  app.get('/api/website-themes/public', (_req, res) => {
+    const state = readWebsiteThemeStateFromDisk();
+    res.setHeader('Cache-Control', 'no-store');
+    const publicThemes = Object.fromEntries(
+      WEBSITE_THEME_IDS.map((id) => [
+        id,
+        {
+          ...state.themes[id],
+          approvedBy: null,
+        },
+      ]),
+    );
+    res.json({
+      ok: true,
+      state: {
+        activeThemeId: state.activeThemeId,
+        activePageThemes: state.activePageThemes,
+        themes: publicThemes,
+        updatedAt: state.updatedAt,
+        updatedBy: 'owner',
+      },
+    });
+  });
+
+  app.get('/api/website-themes/admin', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+    const state = readWebsiteThemeStateFromDisk();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, state });
+  });
+
+  app.post(
+    '/api/website-themes/admin/action',
+    requireAdmin,
+    (req: AuthenticatedRequest, res: Response) => {
+      const body = (req.body || {}) as { action?: unknown; themeId?: unknown };
+      if (!isValidWebsiteThemeAction(body.action)) {
+        res.status(400).json({ error: 'Invalid website theme action.' });
+        return;
+      }
+      const themeId = isValidWebsiteThemeId(body.themeId) ? body.themeId : 'original-view';
+      const actor = req.adminUser?.email || req.adminUser?.uid || 'owner';
+      const current = readWebsiteThemeStateFromDisk();
+      const result = applyWebsiteThemeAction(current, body.action, themeId, actor);
+
+      if (!result.ok) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+
+      try {
+        writeWebsiteThemeStateToDisk(result.state);
+        res.json({ ok: true, state: result.state });
+      } catch (err) {
+        res.status(500).json({
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Failed to persist website theme configuration.',
+        });
+      }
+    },
+  );
+
+  // ============================================================================
+  // 3D Experience Manager (Owner Admin -> Website Settings -> 3D Experience Manager)
+  // ============================================================================
+  function readExperience3DConfigFromDisk(): Experience3DConfigState {
+    const defaults = createDefaultExperience3DConfig();
+    try {
+      if (fs.existsSync(EXPERIENCE_3D_CONFIG_PATH)) {
+        const parsed = JSON.parse(fs.readFileSync(EXPERIENCE_3D_CONFIG_PATH, 'utf8'));
+        const sanitized = sanitizeExperience3DConfig(parsed?.config || parsed);
+        const home = sanitized.pages['/'];
+        const isStaleDisabledHome =
+          (!home || !home.enabled || home.designIds.length === 0) &&
+          (!sanitized.updatedAt || sanitized.updatedAt < '2026-12-25T00:00:00.000Z');
+        if (isStaleDisabledHome) {
+          return {
+            ...sanitized,
+            pages: {
+              ...sanitized.pages,
+              '/': defaults.pages['/'],
+            },
+          };
+        }
+        return sanitized;
+      }
+    } catch {
+      // fall back to live desktop defaults
+    }
+    return defaults;
+  }
+
+  function writeExperience3DConfigToDisk(config: Experience3DConfigState) {
+    const tmpPath = `${EXPERIENCE_3D_CONFIG_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify({ config }, null, 2), 'utf8');
+    fs.renameSync(tmpPath, EXPERIENCE_3D_CONFIG_PATH);
+  }
+
+  app.get('/api/experience-3d/public', (_req, res) => {
+    const config = readExperience3DConfigFromDisk();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      config: {
+        defaultRotationIntervalSec: config.defaultRotationIntervalSec,
+        pages: config.pages,
+        updatedAt: config.updatedAt,
+        updatedBy: 'owner',
+      },
+    });
+  });
+
+  app.get('/api/experience-3d/admin', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+    const config = readExperience3DConfigFromDisk();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, config });
+  });
+
+  app.post(
+    '/api/experience-3d/admin/save',
+    requireAdmin,
+    (req: AuthenticatedRequest, res: Response) => {
+      const body = (req.body || {}) as { config?: unknown };
+      if (!body.config || typeof body.config !== 'object') {
+        res.status(400).json({ error: 'Invalid 3D Experience Manager configuration payload.' });
+        return;
+      }
+      const actor = req.adminUser?.email || req.adminUser?.uid || 'owner';
+      const sanitized = sanitizeExperience3DConfig({
+        ...(body.config as Record<string, unknown>),
+        updatedAt: new Date().toISOString(),
+        updatedBy: actor,
+      });
+
+      try {
+        writeExperience3DConfigToDisk(sanitized);
+        res.json({ ok: true, config: sanitized });
+      } catch (err) {
+        res.status(500).json({
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Failed to save 3D Experience Manager configuration.',
+        });
+      }
+    },
+  );
+
+  // Owner-only background image/video upload for Theme Studio (enforces strict Owner permissions & MIME/size limits)
+  app.post('/api/theme/upload', requireAdmin, (req: any, res: Response) => {
 
     upload.single('file')(req, res, (err) => {
       if (err) {
@@ -2122,44 +2567,119 @@ async function startServer(): Promise<void> {
   // ============================================================================
   getMarketStorage();
   app.use(createDataPlatformRouter());
+  app.use(createOwnerPanelRouter());
 
-  // Public Official APK Download Endpoint (supports local /uploads/ and external HTTPS URLs)
+  // Public APK Download Status Endpoint (reports whether permanent external HTTPS URL is configured + real click count)
+  app.get('/api/download/apk/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const snapshot = getEffectiveSeoSnapshot();
+    const cmsState = loadSiteCmsState();
+    const apkEnv = {
+      ...process.env,
+      ANDROID_APK_URL: process.env.ANDROID_APK_URL || DEFAULT_ANDROID_APK_URL,
+      SIGNALS_APK_URL: process.env.SIGNALS_APK_URL || DEFAULT_ANDROID_APK_URL,
+      ACADEMY_APK_URL: process.env.ACADEMY_APK_URL || DEFAULT_ANDROID_APK_URL,
+    };
+    const appsStatus = Object.fromEntries(
+      VALID_APK_APP_IDS.map((id) => {
+        const target = resolveApkDownloadTarget(id, { env: apkEnv, snapshotApps: snapshot.apps });
+        const statsKey = id === 'android' ? 'signals' : id;
+        const clickCount = cmsState.appDownloadStats?.[statsKey]?.clicks || 0;
+        return [
+          id,
+          {
+            configured: target.configured,
+            ready: target.ready,
+            endpoint: `/api/download/apk/${id}`,
+            filename: target.filename,
+            fileSize: target.fileSize || null,
+            version: target.version,
+            source: target.source,
+            downloadClicks: clickCount,
+          },
+        ];
+      }),
+    );
+    const androidStatus = appsStatus.android;
+    res.json({
+      configured: androidStatus.configured,
+      ready: androidStatus.ready,
+      endpoint: '/api/download/apk/android',
+      filename: androidStatus.filename,
+      fileSize: androidStatus.fileSize,
+      version: androidStatus.version,
+      downloadClicks: androidStatus.downloadClicks,
+      apps: appsStatus,
+    });
+  });
+
+  // Public Dynamic App Catalog API (real app records + real download stats)
+  app.get('/api/apps', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const snapshot = getEffectiveSeoSnapshot();
+    const effectiveConfig = buildEffectiveAppCatalogConfig(snapshot);
+    const cmsState = loadSiteCmsState();
+    const baseUrl = getBaseUrl(req);
+    const apps = getAllCatalogApps(effectiveConfig).map((appEntry) => ({
+      ...appEntry,
+      shareUrl: buildAppShareUrl(baseUrl, appEntry.sharePath),
+      downloadClicks: cmsState.appDownloadStats?.[appEntry.id]?.clicks || 0,
+    }));
+    res.json({ apps });
+  });
+
+  app.get('/api/apps/:slug', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const snapshot = getEffectiveSeoSnapshot();
+    const effectiveConfig = buildEffectiveAppCatalogConfig(snapshot);
+    const appEntry = resolveAppFromConfig(effectiveConfig, slug);
+    if (!appEntry) {
+      res.status(404).json({ error: 'Application not found.' });
+      return;
+    }
+    const cmsState = loadSiteCmsState();
+    const baseUrl = getBaseUrl(req);
+    res.json({
+      app: {
+        ...appEntry,
+        shareUrl: buildAppShareUrl(baseUrl, appEntry.sharePath),
+        downloadClicks: cmsState.appDownloadStats?.[appEntry.id]?.clicks || 0,
+      },
+    });
+  });
+
+  // Public Official APK Download Endpoint (strictly permanent external HTTPS URLs; no temporary Cloud Run local storage)
   app.get('/api/download/apk/:appId', (req, res) => {
-    const appId = String(req.params.appId || '') as 'signals' | 'trading-bot' | 'academy';
-    if (!['signals', 'trading-bot', 'academy'].includes(appId)) {
+    res.setHeader('Cache-Control', 'no-store');
+    const appId = String(req.params.appId || '').trim().toLowerCase();
+    if (!isValidApkAppId(appId)) {
       res.status(404).json({ error: 'Unknown application.' });
       return;
     }
     const snapshot = getEffectiveSeoSnapshot();
-    const appCfg = snapshot.apps[appId];
-    if (!appCfg || appCfg.comingSoon || !appCfg.enabled || !appCfg.apkUrl) {
-      res.status(404).json({ error: 'APK download is currently unavailable or marked Coming Soon.' });
+    const apkEnv = {
+      ...process.env,
+      ANDROID_APK_URL: process.env.ANDROID_APK_URL || DEFAULT_ANDROID_APK_URL,
+      SIGNALS_APK_URL: process.env.SIGNALS_APK_URL || DEFAULT_ANDROID_APK_URL,
+      ACADEMY_APK_URL: process.env.ACADEMY_APK_URL || DEFAULT_ANDROID_APK_URL,
+    };
+    const target = resolveApkDownloadTarget(appId, { env: apkEnv, snapshotApps: snapshot.apps });
+    if (!target.ready || !target.url) {
+      res.status(503).json({
+        configured: false,
+        ready: false,
+        appId,
+        error:
+          target.error ||
+          'Android APK download is not configured yet. Upload app-release.apk to permanent external HTTPS hosting and configure ANDROID_APK_URL.',
+      });
       return;
     }
-    const rawUrl = appCfg.apkUrl.trim();
-    if (rawUrl.startsWith('/uploads/')) {
-      const safeFile = path.basename(rawUrl);
-      const localPath = path.join(UPLOADS_DIR, safeFile);
-      if (localPath.startsWith(UPLOADS_DIR) && fs.existsSync(localPath)) {
-        res.download(localPath, appCfg.apkFilename || safeFile);
-        return;
-      }
-      res.status(404).json({ error: 'Local APK file not found on server.' });
-      return;
-    }
-    try {
-      const parsed = new URL(rawUrl);
-      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-        res.status(400).json({ error: 'Unsupported APK download URL protocol.' });
-        return;
-      }
-      res.redirect(302, parsed.toString());
-    } catch {
-      res.status(400).json({ error: 'Invalid external APK download URL.' });
-    }
+    res.redirect(302, target.url);
   });
 
-  // Admin-protected File Upload Endpoint (Images, Videos, Audio, Android APKs)
+  // Admin-protected File Upload Endpoint (Images, Videos, Audio; APKs must use permanent external HTTPS hosting)
   app.post('/api/upload', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
     upload.single('file')(req, res, (err) => {
       if (err) {
@@ -2168,6 +2688,18 @@ async function startServer(): Promise<void> {
       }
       if (!req.file) {
         res.status(400).json({ error: 'No file attached.' });
+        return;
+      }
+      if (isApkUpload(req.file)) {
+        try {
+          fs.unlinkSync(req.file.path);
+        } catch {
+          // ignore cleanup failure
+        }
+        res.status(400).json({
+          error:
+            'Local temporary Cloud Run APK storage is disabled. Upload app-release.apk to permanent external HTTPS hosting (GitHub Releases, Google Cloud Storage, or Cloudflare R2) and configure its HTTPS URL via ANDROID_APK_URL or Owner Admin.',
+        });
         return;
       }
       const audioFile = isAudioUpload(req.file);
@@ -2180,9 +2712,7 @@ async function startServer(): Promise<void> {
         res.status(400).json({ error: 'Audio file must be 30 MB or smaller.' });
         return;
       }
-      const mediaType: 'image' | 'video' | 'apk' | 'audio' = isApkUpload(req.file)
-        ? 'apk'
-        : audioFile
+      const mediaType: 'image' | 'video' | 'apk' | 'audio' = audioFile
           ? 'audio'
           : ALLOWED_VIDEO_MIMES.has(req.file.mimetype)
             ? 'video'
@@ -2278,13 +2808,16 @@ async function startServer(): Promise<void> {
   app.get('/sitemap.xml', (req, res) => {
     const baseUrl = getBaseUrl(req);
     const snapshot = getEffectiveSeoSnapshot();
+    const effectiveConfig = buildEffectiveAppCatalogConfig(snapshot);
+    const catalogApps = getAllCatalogApps(effectiveConfig).filter((a) => a.visible);
+    const appShareRoutes = catalogApps.map((a) => a.sharePath);
+    const appLegacyRoutes = catalogApps.map((a) => a.legacyPath);
     const staticRoutes = [
       '/',
       '/deepmap',
       '/data-view',
-      '/apps/signals',
-      '/apps/trading-bot',
-      '/apps/academy',
+      ...appShareRoutes,
+      ...appLegacyRoutes,
       '/market',
       '/intelligence',
       '/videos',
@@ -2293,11 +2826,11 @@ async function startServer(): Promise<void> {
       '/contact',
       '/legal',
     ];
-    const customRoutes = snapshot.customSlugs.map((slug) => `/p/${slug}`);
-    const urls = [...staticRoutes, ...customRoutes]
+    const uniqueRoutes = Array.from(new Set([...staticRoutes, ...snapshot.customSlugs.map((slug) => `/p/${slug}`)]));
+    const urls = uniqueRoutes
       .map(
         (route) =>
-          `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${route === '/' ? '1.0' : '0.8'}</priority>\n  </url>`,
+          `  <url>\n    <loc>${baseUrl}${route}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${route === '/' ? '1.0' : route.startsWith('/app/') ? '0.9' : '0.8'}</priority>\n  </url>`,
       )
       .join('\n');
     res.type('application/xml').send(
@@ -2373,7 +2906,13 @@ async function startServer(): Promise<void> {
         }
         const snapshot = getEffectiveSeoSnapshot();
         const finalHtml = injectCrawlerMeta(transformed, req, snapshot);
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(finalHtml);
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html',
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+          })
+          .end(finalHtml);
       } catch (e) {
         vite.ssrFixStacktrace(e as Error);
         next(e);
@@ -2393,17 +2932,25 @@ async function startServer(): Promise<void> {
       const dataHtmlPath = path.join(DIST_DATA_DIR, 'data.html');
       const deepmapHtmlPath = path.join(DIST_DEEPMAP_DIR, 'deepmap.html');
       if (cleanUrl === '/data.html' && fs.existsSync(dataHtmlPath)) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.status(200).sendFile(dataHtmlPath);
         return;
       }
       if (cleanUrl === '/deepmap.html' && fs.existsSync(deepmapHtmlPath)) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.status(200).sendFile(deepmapHtmlPath);
         return;
       }
       const rawHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
       const snapshot = getEffectiveSeoSnapshot();
       const finalHtml = injectCrawlerMeta(rawHtml, req, snapshot);
-      res.status(200).set({ 'Content-Type': 'text/html' }).end(finalHtml);
+      res
+        .status(200)
+        .set({
+          'Content-Type': 'text/html',
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+        })
+        .end(finalHtml);
     });
   }
 
@@ -2420,8 +2967,8 @@ async function startServer(): Promise<void> {
     startLiquidationHub();
   });
 
-  attachDataViewWebSocketServer(server, async (token, sessionId) => {
-    const result = await evaluateDataViewAccess(token, sessionId);
+  attachDataViewWebSocketServer(server, async (token, sessionId, feature) => {
+    const result = await evaluateDataViewAccess(token, sessionId, feature);
     return {
       allowed: result.access.allowed,
       status: result.status,
@@ -2432,11 +2979,20 @@ async function startServer(): Promise<void> {
     };
   });
 
+  let shuttingDown = false;
   const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     stopAllDataViewSessions();
     stopLiquidationHub();
     stopLiveStreamHub();
+    closeMarketStorage();
+    const forceTimer = setTimeout(() => process.exit(0), 1500);
+    forceTimer.unref?.();
     server.close(() => process.exit(0));
+    if (typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections();
+    }
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);

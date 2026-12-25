@@ -56,6 +56,39 @@
         "home": 1
       },
       "updatedAt": "2026-12-17T04:29:55.799Z"
+    },
+    "2026-12-18": {
+      "dateKey": "2026-12-18",
+      "totalViews": 35,
+      "routes": {
+        "home": 22,
+        "_apps_signals": 3,
+        "_about": 7,
+        "_videos": 2,
+        "_market": 1
+      },
+      "updatedAt": "2026-12-18T16:28:17.555Z"
+    },
+    "2026-12-24": {
+      "dateKey": "2026-12-24",
+      "totalViews": 131,
+      "routes": {
+        "home": 55,
+        "_intelligence": 3,
+        "_market": 9,
+        "_videos": 5,
+        "_contact": 5,
+        "_services": 14,
+        "_web3": 11,
+        "_app_signals": 9,
+        "_app_trading-bot": 3,
+        "_app_academy": 2,
+        "_app_rose-ai-studio": 3,
+        "_app_rose-ai-business": 10,
+        "_data-view": 1,
+        "_deepmap": 1
+      },
+      "updatedAt": "2026-12-24T22:22:49.954Z"
     }
   },
   "appDownloadStats": {}

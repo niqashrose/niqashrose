@@ -331,7 +331,7 @@ export function HomepageMusicPlayer() {
 
       {canShowOnRoute && (
         <div
-          className="fixed bottom-4 left-3 sm:bottom-6 sm:left-6 z-[235]"
+          className="fixed bottom-2.5 left-2.5 sm:bottom-6 sm:left-6 z-[235]"
           role="region"
           aria-label="Homepage background audio toggle"
         >
@@ -341,7 +341,7 @@ export function HomepageMusicPlayer() {
             aria-pressed={!isMutedOrPaused}
             aria-label={isMutedOrPaused ? 'Unmute background audio' : 'Mute background audio'}
             title={isMutedOrPaused ? 'Unmute' : 'Mute'}
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-xl shadow-black/60 backdrop-blur-md transition-colors cursor-pointer ${
+            className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border shadow-xl shadow-black/60 backdrop-blur-md transition-colors cursor-pointer ${
               isMutedOrPaused
                 ? 'border-amber-400/45 bg-[#060E22]/92 text-amber-200 hover:border-cyan-400/60 hover:text-white'
                 : 'border-cyan-400/55 bg-[#060E22]/92 text-cyan-200 hover:border-cyan-300 hover:text-white'

@@ -5,39 +5,39 @@ export function AboutPage() {
   const a = config.about;
 
   return (
-    <div className="w-full px-3 py-12 sm:px-6 lg:px-8 sm:py-16 space-y-14">
-      <div className="space-y-4">
-        <p className="text-sm font-semibold tracking-widest text-cyan-300 uppercase">
+    <div className="w-full px-1 py-6 sm:px-6 lg:px-8 sm:py-16 space-y-6 sm:space-y-14">
+      <div className="space-y-2.5 sm:space-y-4">
+        <p className="text-xs sm:text-sm font-semibold tracking-widest text-cyan-300 uppercase">
           About {config.brandName}
         </p>
-        <h1 className="font-display text-4xl font-bold text-white sm:text-5xl lg:text-[3.25rem]">
+        <h1 className="font-display text-3xl font-bold text-white sm:text-5xl lg:text-[3.25rem]">
           {a.headline}
         </h1>
-        <p className="text-lg leading-relaxed text-slate-300 sm:text-xl">
+        <p className="text-base leading-relaxed text-slate-300 sm:text-xl">
           {config.heroSubtitle}
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-6 sm:p-7 space-y-3">
-          <h2 className="font-display text-2xl font-bold text-white">01. Our Vision</h2>
-          <p className="text-base leading-relaxed text-slate-300">{a.vision}</p>
+      <div className="grid gap-3.5 sm:gap-6 md:grid-cols-2">
+        <div className="rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-3.5 sm:p-7 space-y-2 sm:space-y-3">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">01. Our Vision</h2>
+          <p className="text-sm sm:text-base leading-relaxed text-slate-300">{a.vision}</p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-6 sm:p-7 space-y-3">
-          <h2 className="font-display text-2xl font-bold text-white">02. Our Mission</h2>
-          <p className="text-base leading-relaxed text-slate-300">{a.mission}</p>
+        <div className="rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-3.5 sm:p-7 space-y-2 sm:space-y-3">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">02. Our Mission</h2>
+          <p className="text-sm sm:text-base leading-relaxed text-slate-300">{a.mission}</p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-6 sm:p-7 space-y-3">
-          <h2 className="font-display text-2xl font-bold text-white">03. Trading Philosophy</h2>
-          <p className="text-base leading-relaxed text-slate-300">{a.philosophy}</p>
+        <div className="rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-3.5 sm:p-7 space-y-2 sm:space-y-3">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">03. Trading Philosophy</h2>
+          <p className="text-sm sm:text-base leading-relaxed text-slate-300">{a.philosophy}</p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-6 sm:p-7 space-y-3">
-          <h2 className="font-display text-2xl font-bold text-white">04. Technology & Education</h2>
-          <p className="text-base leading-relaxed text-slate-300">{a.technologySummary}</p>
+        <div className="rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-3.5 sm:p-7 space-y-2 sm:space-y-3">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">04. Technology & Education</h2>
+          <p className="text-sm sm:text-base leading-relaxed text-slate-300">{a.technologySummary}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-[#050B18] p-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="rounded-xl sm:rounded-2xl border border-slate-800 bg-[#050B18] p-4 sm:p-8 flex flex-col gap-4 sm:gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Understand the Market. Embrace the Future.

@@ -186,5 +186,22 @@ describe('Dynamic Theme Engine — ThemeManager', () => {
     assert.equal(vars['--twr-primary'], '#D4AF37');
     assert.equal(vars['--twr-anim-duration'], '0s');
     assert.ok(vars['--font-display'].includes('Playfair Display'));
+
+    // Even if a normal member supplies a valid enabled theme like 'animated', non-Owners stay strictly locked to Owner defaultThemeId
+    const attemptedMemberOverride = switchSingleThemePreserveUserIdentity(
+      createDefaultUserThemePreferences('uid_member_override', catalog),
+      'animated',
+    );
+    const enforcedForMember = resolveEffectiveThemePreferences(
+      attemptedMemberOverride,
+      catalog,
+      false,
+    );
+    assert.equal(enforcedForMember.activeThemeId, 'royal-gold');
+    assert.equal(enforcedForMember.colors.useCustomColors, false);
+
+    // Authorized Owners retain their own preview/editor theme selection
+    const ownerSelection = resolveEffectiveThemePreferences(attemptedMemberOverride, catalog, true);
+    assert.equal(ownerSelection.activeThemeId, 'animated');
   });
 });

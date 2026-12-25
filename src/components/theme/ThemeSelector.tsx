@@ -63,15 +63,40 @@ export function ThemeSelector({
 }: ThemeSelectorProps) {
   return (
     <div className="space-y-6">
-      {/* Core Action Bar: Apply All Themes + Restore Original + Reset */}
+      {/* Core Action Bar: Apply All Themes + Bulk Theme Combination + Restore Original + Reset */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
         <div>
-          <h3 className="text-sm font-bold text-white">Theme Library Actions</h3>
+          <h3 className="text-sm font-bold text-white">Theme Library & Multi-Theme Combination</h3>
           <p className="text-xs text-slate-400">
-            All unlocked themes stay available in your library — only one theme is active at a time.
+            Combine 1 to 5 themes simultaneously or select individual themes below.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              const currentActiveIds = (draftPrefs as any).activeThemeIds || [draftPrefs.activeThemeId];
+              const allIds = availableThemes.map((t) => t.id);
+              const nextIds = currentActiveIds.length === allIds.length ? [allIds[0]] : allIds;
+              onUpdateDraft({
+                ...draftPrefs,
+                activeThemeIds: nextIds,
+                activeThemeId: nextIds[0],
+              } as any);
+              onPreviewTheme({
+                ...draftPrefs,
+                activeThemeIds: nextIds,
+                activeThemeId: nextIds[0],
+              } as any);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {((draftPrefs as any).activeThemeIds || []).length > 1
+              ? `Active Themes Combination (${((draftPrefs as any).activeThemeIds || []).length}/5)`
+              : 'Combine 1 to 5 Themes'}
+          </button>
           <button
             type="button"
             disabled={saving}
@@ -88,7 +113,7 @@ export function ThemeSelector({
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset Theme
+            Reset
           </button>
           <button
             type="button"
@@ -97,7 +122,7 @@ export function ThemeSelector({
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/35 bg-blue-600/20 px-3 py-2 text-xs font-semibold text-blue-100 transition hover:bg-blue-600/30 disabled:opacity-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Restore Original
+            Original
           </button>
         </div>
       </div>
@@ -149,12 +174,40 @@ export function ThemeSelector({
                     {getThemeIcon(theme.id)}
                     {theme.badge}
                   </span>
-                  {isSavedActive && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/90 px-2 py-0.5 text-[10px] font-bold text-slate-950 shadow">
-                      <Check className="h-3 w-3" />
-                      Active
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <label
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/20 bg-black/65 px-2 py-1 text-[10px] font-bold text-slate-200 backdrop-blur-md"
+                      title="Combine this theme concurrently"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={((draftPrefs as any).activeThemeIds || [draftPrefs.activeThemeId]).includes(theme.id)}
+                        onChange={(e) => {
+                          const currentIds = (draftPrefs as any).activeThemeIds || [draftPrefs.activeThemeId];
+                          const nextIds = e.target.checked
+                            ? Array.from(new Set([...currentIds, theme.id]))
+                            : currentIds.filter((id: string) => id !== theme.id);
+                          const safeIds = nextIds.length > 0 ? nextIds : [theme.id];
+                          const next = {
+                            ...draftPrefs,
+                            activeThemeIds: safeIds,
+                            activeThemeId: safeIds[0],
+                          };
+                          onUpdateDraft(next as any);
+                          onPreviewTheme(next as any);
+                        }}
+                        className="accent-cyan-400 h-3 w-3"
+                      />
+                      Combine
+                    </label>
+                    {isSavedActive && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/90 px-2 py-0.5 text-[10px] font-bold text-slate-950 shadow">
+                        <Check className="h-3 w-3" />
+                        Active
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Palette dots */}

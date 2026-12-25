@@ -1506,13 +1506,13 @@ export function ProCryptoChart({
             <span>{wsBadge.label}</span>
           </span>
 
-          <span className="font-mono-tabular text-xs sm:text-sm text-slate-200 font-medium whitespace-nowrap">
+          <span className="order-3 sm:order-2 font-mono-tabular text-[11px] sm:text-sm text-slate-200 font-medium whitespace-nowrap">
             {exchangeId.toUpperCase()} · {marketType === 'futures' ? 'PERP' : 'SPOT'} · {pair} ({interval})
           </span>
 
           {stream.livePrice !== null && (
             <span
-              className={`font-mono-tabular text-sm sm:text-base font-bold whitespace-nowrap ${
+              className={`order-2 sm:order-3 font-mono-tabular text-xs sm:text-base font-bold whitespace-nowrap ${
                 stream.priceDir === 'up'
                   ? 'text-emerald-400'
                   : stream.priceDir === 'down'

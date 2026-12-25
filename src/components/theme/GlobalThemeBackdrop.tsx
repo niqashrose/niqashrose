@@ -1,16 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { useOptionalThemeEngine } from '../../context/ThemeProvider';
 import { useOptionalSite } from '../../context/SiteContext';
-import type { AnimatedBackgroundPreset } from '../../types/themeEngine';
-
-const VIDEO_THEME_PLAYLIST = [
-  '/videos/hero/01-ai-bot-gold-hologram-desk.mp4',
-  '/videos/hero/02-ai-bot-cyan-amber-terminal.mp4',
-  '/videos/hero/03-ai-bot-cobalt-neural-wall.mp4',
-  '/videos/hero/04-ai-bot-amber-eyes-night-desk.mp4',
-  '/videos/hero/05-ai-bot-quantum-emerald-command.mp4',
-];
+import type { AnimatedBackgroundPreset, ThemeId } from '../../types/themeEngine';
+import { shouldPlayThemeVideoOnSurface } from '../../utils/themeVideoScope';
 
 function InteractiveParticleCanvas({
   preset,
@@ -174,8 +167,6 @@ function InteractiveParticleCanvas({
 export function GlobalThemeBackdrop() {
   const theme = useOptionalThemeEngine();
   const site = useOptionalSite();
-  const [videoIdx, setVideoIdx] = useState(0);
-  const [videoFailed, setVideoFailed] = useState(false);
 
   const prefs = theme?.activePrefs;
   const activeThemeId = prefs?.activeThemeId || 'original';
@@ -184,7 +175,6 @@ export function GlobalThemeBackdrop() {
   const animEnabled = Boolean(prefs?.animations.enabled) && !reducedMotion;
   const intensity = prefs?.animations.intensity || 'balanced';
 
-  const customVideoUrl = bg?.videoUrl?.trim() || '';
   const effectiveMode =
     bg?.mode && bg.mode !== 'theme-default'
       ? bg.mode
@@ -194,16 +184,72 @@ export function GlobalThemeBackdrop() {
           ? 'animated'
           : 'theme-default';
 
-  const activeVideoSrc =
-    customVideoUrl && bg?.mode === 'video'
-      ? customVideoUrl
-      : VIDEO_THEME_PLAYLIST[videoIdx % VIDEO_THEME_PLAYLIST.length];
-
-  useEffect(() => {
-    setVideoFailed(false);
-  }, [activeVideoSrc, effectiveMode]);
-
   if (!prefs) return null;
+
+  const activeThemeIds: ThemeId[] = (prefs as any).activeThemeIds?.length
+    ? (prefs as any).activeThemeIds
+    : [activeThemeId];
+
+  // If multiple themes are combined concurrently, render layered backdrops for each active theme
+  if (activeThemeIds.length > 1) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        {activeThemeIds.map((tid, idx) => {
+          if (tid === 'video' && shouldPlayThemeVideoOnSurface('global-backdrop')) {
+            return (
+              <div key={`comb-${tid}-${idx}`} className="absolute inset-0 opacity-75">
+                <video
+                  src={bg?.videoUrl || '/videos/hero/01-ai-bot-gold-hologram-desk.mp4'}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            );
+          }
+          if (tid === 'royal-gold') {
+            return (
+              <div
+                key={`comb-${tid}-${idx}`}
+                className="absolute inset-0 opacity-80"
+                style={{
+                  background:
+                    'radial-gradient(circle at 25% 25%, rgba(212,175,55,0.28), transparent 50%), radial-gradient(circle at 75% 75%, rgba(180,83,9,0.2), transparent 50%)',
+                }}
+              />
+            );
+          }
+          if (tid === 'animated' || tid === 'glass') {
+            return (
+              <div
+                key={`comb-${tid}-${idx}`}
+                className="absolute inset-0 opacity-70 mix-blend-screen"
+                style={{
+                  background:
+                    tid === 'animated'
+                      ? 'radial-gradient(circle at 50% 20%, rgba(139,92,246,0.32), transparent 55%), radial-gradient(circle at 20% 80%, rgba(6,182,212,0.28), transparent 55%)'
+                      : 'radial-gradient(circle at 80% 20%, rgba(56,189,248,0.3), transparent 55%), radial-gradient(circle at 30% 70%, rgba(129,140,248,0.25), transparent 55%)',
+                }}
+              />
+            );
+          }
+          return (
+            <div
+              key={`comb-${tid}-${idx}`}
+              className="absolute inset-0 opacity-60 mix-blend-overlay"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 50%, rgba(37,99,235,0.24), rgba(3,7,18,0.85))',
+              }}
+            />
+          );
+        })}
+        <div className="absolute inset-0 bg-[#030712]/50" />
+      </div>
+    );
+  }
 
   // Original theme with theme-default background defers seamlessly to CinematicSectionBackdrop
   if (activeThemeId === 'original' && effectiveMode === 'theme-default') {
@@ -219,42 +265,19 @@ export function GlobalThemeBackdrop() {
   const fallbackPoster =
     bg?.fallbackImageUrl || '/videos/hero/posters/01-ai-bot-gold-hologram-desk.jpg';
 
-  if (effectiveMode === 'video') {
+  if (effectiveMode === 'video' && !shouldPlayThemeVideoOnSurface('global-backdrop')) {
+    // Video Theme playback is restricted exclusively to the Home screen hero.
+    // All lower sections and sub-pages keep the sleek dark Video HUD palette without background videos.
     return (
       <div
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#02050D]"
         aria-hidden="true"
       >
-        <img
-          src={fallbackPoster}
-          alt=""
-          className={`absolute inset-0 h-full w-full ${objectFit} transition-opacity duration-500`}
-          style={{ objectPosition: objectPos, filter: filterStyle }}
-        />
-        {!videoFailed && (
-          <video
-            key={activeVideoSrc}
-            src={activeVideoSrc.startsWith('/videos/hero/') ? `${activeVideoSrc}?v=3dhd2` : activeVideoSrc}
-            poster={fallbackPoster}
-            autoPlay
-            muted
-            playsInline
-            loop={Boolean(customVideoUrl && bg?.mode === 'video')}
-            preload="metadata"
-            onEnded={() => {
-              if (!customVideoUrl || bg?.mode !== 'video') {
-                setVideoIdx((prev) => (prev + 1) % VIDEO_THEME_PLAYLIST.length);
-              }
-            }}
-            onError={() => setVideoFailed(true)}
-            className={`absolute inset-0 h-full w-full ${objectFit} transition-opacity duration-700`}
-            style={{ objectPosition: objectPos, filter: filterStyle }}
-          />
-        )}
         <div
           className="absolute inset-0"
           style={{
-            background: `linear-gradient(180deg, rgba(2,5,13,${Math.min(0.94, overlayAlpha + 0.14)}) 0%, rgba(2,6,16,${overlayAlpha}) 50%, rgba(2,5,13,${Math.min(0.95, overlayAlpha + 0.18)}) 100%)`,
+            background:
+              'radial-gradient(circle at 18% 18%, rgba(14,165,233,0.14), transparent 46%), radial-gradient(circle at 82% 24%, rgba(99,102,241,0.12), transparent 48%), linear-gradient(180deg, #02050D 0%, #040B19 52%, #02050D 100%)',
           }}
         />
       </div>

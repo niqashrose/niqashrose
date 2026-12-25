@@ -76,7 +76,7 @@ export function ThemeStudio() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [studioOpen, closeStudio]);
 
-  if (!studioOpen) return null;
+  if (!studioOpen || !isAdmin) return null;
 
   const tabs: { id: ThemeStudioTab; label: string; icon: React.ReactNode }[] = [
     { id: 'themes', label: 'Themes (5)', icon: <Sparkles className="h-3.5 w-3.5" /> },

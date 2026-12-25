@@ -40,6 +40,8 @@ export function buildCleanSiteConfigPayload(cfg: SiteConfig, uid: string): SiteC
     signalsApp: merged.signalsApp,
     tradingBot: merged.tradingBot,
     academy: merged.academy,
+    roseAiStudio: merged.roseAiStudio,
+    roseAiBusiness: merged.roseAiBusiness,
     liveMarket: merged.liveMarket,
     aiTech: merged.aiTech,
     about: merged.about,
@@ -149,6 +151,53 @@ export async function syncSeoSnapshot(
         description: cfg.academy.socialDescription || cfg.academy.description,
         image: cfg.academy.socialImageUrl || cfg.academy.showcaseImageUrl || cfg.seo.ogImageUrl,
       },
+      '/apps/rose-ai-studio': {
+        title: cfg.roseAiStudio.socialTitle || cfg.roseAiStudio.title,
+        description: cfg.roseAiStudio.socialDescription || cfg.roseAiStudio.description,
+        image:
+          cfg.roseAiStudio.socialImageUrl ||
+          cfg.roseAiStudio.showcaseImageUrl ||
+          cfg.seo.ogImageUrl,
+      },
+      '/apps/rose-ai-business': {
+        title: cfg.roseAiBusiness.socialTitle || cfg.roseAiBusiness.title,
+        description: cfg.roseAiBusiness.socialDescription || cfg.roseAiBusiness.description,
+        image:
+          cfg.roseAiBusiness.socialImageUrl ||
+          cfg.roseAiBusiness.showcaseImageUrl ||
+          cfg.seo.ogImageUrl,
+      },
+      '/app/signals': {
+        title: cfg.signalsApp.socialTitle || cfg.signalsApp.title,
+        description: cfg.signalsApp.socialDescription || cfg.signalsApp.description,
+        image: cfg.signalsApp.socialImageUrl || cfg.signalsApp.showcaseImageUrl || cfg.seo.ogImageUrl,
+      },
+      '/app/trading-bot': {
+        title: cfg.tradingBot.socialTitle || cfg.tradingBot.title,
+        description: cfg.tradingBot.socialDescription || cfg.tradingBot.description,
+        image: cfg.tradingBot.socialImageUrl || cfg.tradingBot.showcaseImageUrl || cfg.seo.ogImageUrl,
+      },
+      '/app/academy': {
+        title: cfg.academy.socialTitle || cfg.academy.title,
+        description: cfg.academy.socialDescription || cfg.academy.description,
+        image: cfg.academy.socialImageUrl || cfg.academy.showcaseImageUrl || cfg.seo.ogImageUrl,
+      },
+      '/app/rose-ai-studio': {
+        title: cfg.roseAiStudio.socialTitle || cfg.roseAiStudio.title,
+        description: cfg.roseAiStudio.socialDescription || cfg.roseAiStudio.description,
+        image:
+          cfg.roseAiStudio.socialImageUrl ||
+          cfg.roseAiStudio.showcaseImageUrl ||
+          cfg.seo.ogImageUrl,
+      },
+      '/app/rose-ai-business': {
+        title: cfg.roseAiBusiness.socialTitle || cfg.roseAiBusiness.title,
+        description: cfg.roseAiBusiness.socialDescription || cfg.roseAiBusiness.description,
+        image:
+          cfg.roseAiBusiness.socialImageUrl ||
+          cfg.roseAiBusiness.showcaseImageUrl ||
+          cfg.seo.ogImageUrl,
+      },
     };
     customPages
       .filter((p) => p.isPublished)
@@ -190,6 +239,18 @@ export async function syncSeoSnapshot(
             apkFilename: cfg.academy.apkFilename,
             enabled: cfg.academy.apkEnabled,
             comingSoon: cfg.academy.comingSoon,
+          },
+          'rose-ai-studio': {
+            apkUrl: cfg.roseAiStudio.androidApkUrl,
+            apkFilename: cfg.roseAiStudio.apkFilename,
+            enabled: cfg.roseAiStudio.apkEnabled,
+            comingSoon: cfg.roseAiStudio.comingSoon,
+          },
+          'rose-ai-business': {
+            apkUrl: cfg.roseAiBusiness.androidApkUrl,
+            apkFilename: cfg.roseAiBusiness.apkFilename,
+            enabled: cfg.roseAiBusiness.apkEnabled,
+            comingSoon: cfg.roseAiBusiness.comingSoon,
           },
         },
         customSlugs: customPages.filter((p) => p.isPublished).map((p) => p.slug),

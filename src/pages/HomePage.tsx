@@ -9,6 +9,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { useOptionalThemeEngine } from '../context/ThemeProvider';
 import { useLiveMarket } from '../hooks/useLiveMarket';
 import { HeroCryptoScene } from '../components/three/HeroCryptoScene';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -18,7 +19,19 @@ import { CinematicSectionBackdrop, ScrollReveal } from '../components/CinematicS
 import { EcosystemPillarsSection } from '../components/EcosystemPillarsSection';
 import { VideoGalleryShowcase } from '../components/VideoGalleryShowcase';
 import { SocialChannelGrid } from '../components/SocialBrandIcons';
+import {
+  AndroidAppDownloadButton,
+  useAndroidApkStatus,
+} from '../components/AndroidAppDownloadButton';
 import type { HeroVideoItem, HomepageSectionId } from '../types/cms';
+import {
+  formatHeroVideoAssetUrl,
+  isHomeHeroFullBleedVideo,
+  isThemeVideoViewActive,
+  resolveHomeHeroVideoPlan,
+  resolveHomeSectionVideoMap,
+  shouldPlayThemeVideoOnSurface,
+} from '../utils/themeVideoScope';
 
 const LAST_HERO_VIDEO_STORAGE_KEY = 'twr_last_hero_video_id';
 
@@ -41,10 +54,18 @@ function buildShuffledIds(ids: string[], avoidFirstId?: string): string[] {
 
 export function HomePage() {
   const { config, configLoaded, navigate, announcements, reducedMotion } = useSite();
+  const themeEngine = useOptionalThemeEngine();
   const market = useLiveMarket(30000);
+  const androidApkStatus = useAndroidApkStatus();
 
   const dt = config.designTheme;
   const animOn = dt.animations.enabled && !reducedMotion;
+
+  const isThemeVideoActive = isThemeVideoViewActive({
+    designThemeBackgroundMode: dt.backgroundMode,
+    activeThemeId: themeEngine?.activeThemeId,
+    themeBackgroundMode: themeEngine?.activePrefs.background.mode,
+  });
 
   const scrollToEcosystem = () => {
     const el = document.getElementById('ecosystem');
@@ -71,6 +92,7 @@ export function HomePage() {
   const [videoReady, setVideoReady] = useState(false);
   const playlistQueueRef = useRef<string[]>([]);
   const playlistIdxRef = useRef(0);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
 
   const playableHeroVideos = useMemo(() => {
     return activeHeroVideos.filter((v) => !failedVideoIds.includes(v.id));
@@ -164,19 +186,61 @@ export function HomePage() {
     setSelectedHeroId(nextId);
   };
 
-  useEffect(() => {
-    setVideoReady(false);
-  }, [selectedHeroId]);
-
   const activeHeroVisual: HeroVideoItem | null = useMemo(() => {
     if (!selectedHeroId) return null;
     return playableHeroVideos.find((v) => v.id === selectedHeroId) || null;
   }, [playableHeroVideos, selectedHeroId]);
 
+  const catalogVideoOverrideUrl =
+    themeEngine?.catalog.themeOverrides.video?.videoUrl ||
+    (themeEngine?.activeThemeId
+      ? themeEngine.catalog.themeOverrides[themeEngine.activeThemeId]?.videoUrl
+      : '');
+
+  const heroVideoPlan = useMemo(
+    () =>
+      resolveHomeHeroVideoPlan({
+        activeHeroVisual,
+        themeVideoActive: isThemeVideoActive,
+        themeBackgroundMode: themeEngine?.activePrefs.background.mode,
+        themeCustomVideoUrl: themeEngine?.activePrefs.background.videoUrl,
+        themeFallbackPosterUrl: themeEngine?.activePrefs.background.fallbackImageUrl,
+        catalogVideoOverrideUrl,
+        defaultHeroBannerUrl: config.heroBannerUrl,
+      }),
+    [
+      activeHeroVisual,
+      isThemeVideoActive,
+      themeEngine?.activePrefs.background.mode,
+      themeEngine?.activePrefs.background.videoUrl,
+      themeEngine?.activePrefs.background.fallbackImageUrl,
+      catalogVideoOverrideUrl,
+      config.heroBannerUrl,
+    ],
+  );
+
+  useEffect(() => {
+    setVideoReady(false);
+  }, [selectedHeroId, heroVideoPlan.videoUrl]);
+
+  useEffect(() => {
+    if (!heroVideoPlan.shouldPlayVideo) return;
+    const vid = heroVideoRef.current;
+    if (!vid) return;
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.playsInline = true;
+    if (vid.readyState >= 2) {
+      setVideoReady(true);
+    }
+    void vid.play().catch(() => {});
+  }, [heroVideoPlan.shouldPlayVideo, heroVideoPlan.videoUrl]);
+
   // If the active hero item is an interactive WebGL scene during rotation mode, advance smoothly after 14s
   useEffect(() => {
     if (
       !configLoaded ||
+      isThemeVideoActive ||
       !activeHeroVisual ||
       activeHeroVisual.sourceType !== 'webgl-scene' ||
       !config.heroVideoSettings.randomizeOnVisit ||
@@ -191,6 +255,7 @@ export function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     configLoaded,
+    isThemeVideoActive,
     activeHeroVisual?.id,
     activeHeroVisual?.sourceType,
     config.heroVideoSettings.randomizeOnVisit,
@@ -198,31 +263,103 @@ export function HomePage() {
   ]);
 
   const shouldLoopSingle =
-    !config.heroVideoSettings.randomizeOnVisit || playableHeroVideos.length <= 1;
+    !heroVideoPlan.usesPlaylistCycle ||
+    !config.heroVideoSettings.randomizeOnVisit ||
+    playableHeroVideos.length <= 1;
+
+  const homeSectionVideos = useMemo(() => {
+    if (!isThemeVideoActive) return null;
+    return resolveHomeSectionVideoMap({
+      heroVideoUrl: heroVideoPlan.videoUrl,
+      availableHeroVideos: playableHeroVideos,
+    });
+  }, [isThemeVideoActive, heroVideoPlan.videoUrl, playableHeroVideos]);
 
   const renderSection = (sectionId: HomepageSectionId) => {
     switch (sectionId) {
-      case 'hero':
+      case 'hero': {
+        const useFullBleedHeroVideo = isHomeHeroFullBleedVideo(
+          'home-hero',
+          heroVideoPlan.shouldPlayVideo,
+        );
         return (
           <section
             key="hero"
-            className="relative min-h-[76vh] md:min-h-[88vh] flex flex-col md:flex-row md:items-center overflow-hidden border-b border-cyan-500/20"
+            data-testid="home-hero-section"
+            data-theme-video-active={isThemeVideoActive ? 'true' : 'false'}
+            className={`relative ${
+              useFullBleedHeroVideo
+                ? 'min-h-0 justify-start md:min-h-[88vh]'
+                : 'min-h-[58vh] sm:min-h-[76vh] md:min-h-[88vh] justify-center'
+            } flex flex-col md:flex-row md:items-center overflow-hidden border-b border-cyan-500/20`}
             style={{
-              background: `linear-gradient(170deg, ${dt.sectionThemes.hero.backgroundColor} 0%, ${dt.sectionThemes.hero.gradientTo} 100%)`,
+              background: isThemeVideoActive
+                ? '#02040a'
+                : `linear-gradient(170deg, ${dt.sectionThemes.hero.backgroundColor} 0%, ${dt.sectionThemes.hero.gradientTo} 100%)`,
             }}
           >
-            {!configLoaded ? (
-              <div className="relative aspect-video w-full md:aspect-auto md:absolute md:inset-0 bg-[#02050E]">
+            {!configLoaded && !isThemeVideoActive ? (
+              <div className="absolute inset-0 bg-[#02050E]">
                 <img
                   src={config.heroBannerUrl}
                   alt="Trade With Rose futuristic crypto vault"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover opacity-40"
                 />
-                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#02040A]/80 via-[#030712]/35 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#02040A]/75 via-[#030712]/55 to-[#02050E]/85 md:bg-gradient-to-r md:from-[#02040A]/80 md:via-[#030712]/35 md:to-transparent" />
+              </div>
+            ) : useFullBleedHeroVideo && shouldPlayThemeVideoOnSurface('home-hero') ? (
+              <div className="relative w-full aspect-video shrink-0 overflow-hidden bg-[#02050E] md:absolute md:inset-0 md:h-full md:aspect-auto">
+                <img
+                  src={formatHeroVideoAssetUrl(heroVideoPlan.posterUrl) || config.heroBannerUrl}
+                  alt={heroVideoPlan.title || 'Trade With Rose 3D Video Showcase'}
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 h-full w-full object-contain object-top md:object-cover md:object-center transition-opacity duration-500 ${
+                    videoReady ? 'opacity-0' : 'opacity-95'
+                  }`}
+                />
+                <video
+                  ref={heroVideoRef}
+                  data-testid="home-hero-video"
+                  key={`${heroVideoPlan.videoUrl}:${isThemeVideoActive ? 'theme-vid' : 'hero-vid'}`}
+                  src={formatHeroVideoAssetUrl(heroVideoPlan.videoUrl)}
+                  autoPlay
+                  loop={shouldLoopSingle}
+                  muted
+                  playsInline
+                  disablePictureInPicture
+                  preload="auto"
+                  poster={formatHeroVideoAssetUrl(heroVideoPlan.posterUrl) || config.heroBannerUrl}
+                  onLoadedData={() => setVideoReady(true)}
+                  onCanPlay={(e) => {
+                    setVideoReady(true);
+                    e.currentTarget.muted = true;
+                    e.currentTarget.play().catch(() => {});
+                  }}
+                  onPlaying={() => setVideoReady(true)}
+                  onEnded={() => {
+                    if (heroVideoPlan.usesPlaylistCycle) {
+                      advanceHeroVideo();
+                    }
+                  }}
+                  onError={() => {
+                    if (heroVideoPlan.usesPlaylistCycle && activeHeroVisual) {
+                      const failedId = activeHeroVisual.id;
+                      setFailedVideoIds((prev) =>
+                        prev.includes(failedId) ? prev : [...prev, failedId],
+                      );
+                    }
+                  }}
+                  className={`absolute inset-0 h-full w-full object-contain object-top md:object-cover md:object-center contrast-[1.05] saturate-[1.08] transition-opacity duration-500 ${
+                    videoReady ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+                {/* Mobile: gentle bottom fade only so the top video stays crisp & unzoomed; Desktop: original left readability scrim */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#02050E] md:from-[#02040A]/45 md:via-[#02040A]/14 md:to-transparent md:bg-gradient-to-r" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 md:h-20 bg-gradient-to-t from-[#02050E] md:from-[#02050E]/75 to-transparent" />
               </div>
             ) : activeHeroVisual?.sourceType === 'webgl-scene' ? (
-              <div className="relative aspect-video w-full md:aspect-auto md:static">
+              <div className="absolute inset-0 md:static">
                 <ErrorBoundary
                   silentFallback={
                     <img
@@ -243,112 +380,61 @@ export function HomePage() {
                   />
                 </ErrorBoundary>
               </div>
-            ) : activeHeroVisual?.sourceType === 'video' && activeHeroVisual.videoUrl ? (
-              <div className="relative aspect-video w-full shrink-0 md:aspect-auto md:absolute md:inset-0 bg-[#02050E] border-b border-cyan-500/20 md:border-b-0">
-                <img
-                  src={
-                    activeHeroVisual.posterUrl
-                      ? activeHeroVisual.posterUrl.startsWith('/videos/hero/')
-                        ? `${activeHeroVisual.posterUrl}?v=3dhd2`
-                        : activeHeroVisual.posterUrl
-                      : config.heroBannerUrl
-                  }
-                  alt={activeHeroVisual.title}
-                  referrerPolicy="no-referrer"
-                  className={`h-full w-full object-cover transition-opacity duration-500 ${
-                    videoReady ? 'opacity-0' : 'opacity-95'
-                  }`}
-                />
-                <video
-                  key={activeHeroVisual.id + ':' + activeHeroVisual.videoUrl + ':3dhd2'}
-                  src={
-                    activeHeroVisual.videoUrl.startsWith('/videos/hero/')
-                      ? `${activeHeroVisual.videoUrl}?v=3dhd2`
-                      : activeHeroVisual.videoUrl
-                  }
-                  autoPlay
-                  loop={shouldLoopSingle}
-                  muted
-                  playsInline
-                  disablePictureInPicture
-                  preload="auto"
-                  poster={
-                    activeHeroVisual.posterUrl
-                      ? activeHeroVisual.posterUrl.startsWith('/videos/hero/')
-                        ? `${activeHeroVisual.posterUrl}?v=3dhd2`
-                        : activeHeroVisual.posterUrl
-                      : config.heroBannerUrl
-                  }
-                  onLoadedData={() => setVideoReady(true)}
-                  onCanPlay={(e) => {
-                    setVideoReady(true);
-                    e.currentTarget.play().catch(() => {});
-                  }}
-                  onEnded={advanceHeroVideo}
-                  onError={() => {
-                    const failedId = activeHeroVisual.id;
-                    setFailedVideoIds((prev) =>
-                      prev.includes(failedId) ? prev : [...prev, failedId],
-                    );
-                  }}
-                  className={`absolute inset-0 h-full w-full object-contain md:object-cover contrast-[1.05] saturate-[1.08] transition-opacity duration-500 ${
-                    videoReady ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
-                {/* Balanced left-side readability gradient on desktop — preserves full 1080p 3D HD video clarity */}
-                <div className="hidden md:block pointer-events-none absolute inset-0 bg-gradient-to-r from-[#02040A]/45 via-[#02040A]/14 to-transparent" />
-                <div className="hidden md:block pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#02050E]/75 to-transparent" />
-              </div>
             ) : (
-              <div className="relative aspect-video w-full md:aspect-auto md:absolute md:inset-0 bg-[#02050E]">
+              <div className="absolute inset-0 bg-[#02050E]">
                 <img
                   src={activeHeroVisual?.posterUrl || config.heroBannerUrl}
                   alt="Trade With Rose futuristic crypto vault"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover opacity-45"
                 />
-                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#02040A]/80 via-[#030712]/35 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#02040A]/75 via-[#030712]/55 to-[#02050E]/85 md:bg-gradient-to-r md:from-[#02040A]/80 md:via-[#030712]/35 md:to-transparent" />
               </div>
             )}
 
-            <div className="relative z-10 w-full px-3 py-8 sm:px-6 sm:py-14 lg:px-8 lg:py-24">
+            <div
+              className={`relative z-10 w-full px-1 sm:px-6 lg:px-8 ${
+                useFullBleedHeroVideo ? 'pt-3 pb-6 sm:pt-5 sm:pb-10 md:py-24' : 'py-6 sm:py-14 lg:py-24'
+              }`}
+            >
               <motion.div
                 initial={animOn ? { opacity: 0, y: 18 } : false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
                 className="max-w-4xl"
               >
-                <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl leading-[1.06] twr-hero-heading-blur-border">
+                <h1 className="font-display text-[1.85rem] font-bold tracking-tight sm:text-5xl lg:text-6xl leading-[1.08] twr-hero-heading-blur-border">
                   <span className="twr-text-gradient inline-block">{config.tagline}</span>
                 </h1>
-                <p className="mt-4 sm:mt-6 max-w-3xl text-base leading-relaxed text-slate-100 sm:text-xl twr-hero-subheading-blur-border">
+                <p className="mt-3 sm:mt-6 max-w-3xl text-sm leading-relaxed text-slate-100 sm:text-xl twr-hero-subheading-blur-border">
                   {config.heroSubtitle}
                 </p>
 
-                <div className="mt-6 sm:mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
+                <div className="mt-4 sm:mt-9 flex flex-wrap items-center gap-2 sm:gap-4">
                   <button
                     type="button"
                     onClick={scrollToEcosystem}
-                    className={`twr-radius twr-multicolor-animated-btn inline-flex items-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 text-sm sm:text-base font-bold text-white cursor-pointer whitespace-nowrap transition-all hover:scale-105`}
+                    className={`twr-radius twr-multicolor-animated-btn inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3.5 text-xs sm:text-base font-bold text-white cursor-pointer whitespace-nowrap transition-all hover:scale-105`}
                   >
                     <span>{config.primaryCtaLabel}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/market')}
-                    className="twr-radius inline-flex items-center gap-2 border border-sky-400/35 bg-[#071129]/85 px-5 sm:px-6 py-3 sm:py-3.5 text-sm sm:text-base font-semibold text-slate-100 transition-all hover:border-cyan-300 hover:bg-[#0B1B3D] hover:text-white cursor-pointer whitespace-nowrap"
+                    className="twr-radius inline-flex items-center gap-1.5 sm:gap-2 border border-sky-400/35 bg-[#071129]/85 px-3.5 sm:px-6 py-2.5 sm:py-3.5 text-xs sm:text-base font-semibold text-slate-100 transition-all hover:border-cyan-300 hover:bg-[#0B1B3D] hover:text-white cursor-pointer whitespace-nowrap"
                   >
-                    <BarChart3 className="h-4 w-4 text-sky-300" />
+                    <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-300" />
                     <span>{config.secondaryCtaLabel}</span>
                   </button>
+                  <AndroidAppDownloadButton status={androidApkStatus} />
                 </div>
 
                 {activeHeroVisual && (
-                  <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-lg border border-cyan-500/25 bg-[#040B1A]/90 px-3.5 py-2 text-xs sm:text-sm text-slate-300">
+                  <div className="mt-3 sm:mt-4 inline-flex flex-wrap items-center gap-1.5 sm:gap-2 rounded-lg border border-cyan-500/25 bg-[#040B1A]/90 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-sm text-slate-300">
                     <span className="font-semibold text-cyan-300">{activeHeroVisual.title}</span>
-                    <span className="text-slate-500">·</span>
-                    <span className="text-slate-400">Simulated Educational Chart Visual</span>
+                    <span className="text-slate-500 hidden sm:inline">·</span>
+                    <span className="text-slate-400 hidden sm:inline">Simulated Educational Chart Visual</span>
                   </div>
                 )}
               </motion.div>
@@ -371,34 +457,34 @@ export function HomePage() {
             </button>
           </section>
         );
+      }
 
       case 'announcements': {
         if (!config.publishSettings.showAnnouncements || announcements.length === 0) return null;
         const annBgMode = dt.backgroundMode || 'real';
-        const annBgClass =
-          annBgMode === 'dark'
+        const annBgClass = isThemeVideoActive || annBgMode === 'video'
+          ? 'bg-black/55 backdrop-blur-sm'
+          : annBgMode === 'dark'
             ? 'bg-[#000000]'
             : annBgMode === 'multicolor'
               ? 'bg-transparent'
-              : annBgMode === 'video'
-                ? 'bg-black/45 backdrop-blur-sm'
-                : 'bg-gradient-to-r from-[#03091B] via-[#071636] to-[#03091B]';
+              : 'bg-gradient-to-r from-[#03091B] via-[#071636] to-[#03091B]';
         return (
           <section
             key="announcements"
             className={`relative overflow-hidden border-b border-cyan-500/20 ${annBgClass}`}
           >
-            <div className="w-full px-3 py-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm sm:text-base text-slate-200">
+            <div className="w-full px-1 py-2.5 sm:px-6 sm:py-4 lg:px-8">
+              <div className="flex flex-col gap-1.5 sm:gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-xs sm:text-base text-slate-200 leading-snug">
                   <span className="font-semibold text-sky-300">{announcements[0].category}:</span>{' '}
                   <span className="font-medium text-white">{announcements[0].title}</span>{' '}
-                  <span className="text-slate-300">— {announcements[0].body}</span>
+                  <span className="text-slate-300 hidden sm:inline">— {announcements[0].body}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate('/community')}
-                  className="text-sm font-semibold text-cyan-300 hover:text-cyan-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-xs sm:text-sm font-semibold text-cyan-300 hover:text-cyan-200 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
                 >
                   Community Updates →
                 </button>
@@ -415,7 +501,10 @@ export function HomePage() {
             id="ecosystem"
             className="twr-section-spacing relative overflow-hidden border-b border-blue-500/20"
           >
-            <CinematicSectionBackdrop variant="ecosystem" />
+            <CinematicSectionBackdrop
+              variant="ecosystem"
+              homeSectionVideo={homeSectionVideos?.ecosystem}
+            />
             <div className="relative z-10">
               <EcosystemPillarsSection />
             </div>
@@ -429,24 +518,27 @@ export function HomePage() {
             key="live-market"
             className="twr-section-spacing relative overflow-hidden border-b border-cyan-500/20"
           >
-            <CinematicSectionBackdrop variant="live-market" />
-            <div className="relative z-10 w-full px-3 sm:px-6 lg:px-8">
+            <CinematicSectionBackdrop
+              variant="live-market"
+              homeSectionVideo={homeSectionVideos?.['live-market']}
+            />
+            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8">
               <ScrollReveal>
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <div className="flex flex-col gap-3 sm:gap-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="text-sm font-semibold tracking-widest text-cyan-300 uppercase">
+                    <p className="text-xs sm:text-sm font-semibold tracking-widest text-cyan-300 uppercase">
                       Live Market Data · {market.source}
                     </p>
-                    <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl lg:text-[2.65rem] leading-tight">
+                    <h2 className="mt-1 sm:mt-2 font-display text-2xl font-bold sm:text-4xl lg:text-[2.65rem] leading-tight">
                       <span className="twr-text-gradient">{config.liveMarket.heading}</span>
                     </h2>
-                    <p className="mt-2 max-w-4xl text-base sm:text-lg text-slate-300">
+                    <p className="mt-1.5 sm:mt-2 max-w-4xl text-sm sm:text-lg text-slate-300">
                       {config.liveMarket.subheading}
                     </p>
                   </div>
 
                   {/* Animated BTC / ETH Orbit Visual & Full Terminal Link */}
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     <motion.div
                       animate={animOn ? { y: [0, -4, 0] } : undefined}
                       transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
@@ -466,23 +558,26 @@ export function HomePage() {
                     <button
                       type="button"
                       onClick={() => navigate('/market')}
-                      className="twr-btn-gradient inline-flex items-center gap-2 px-5 py-3 text-sm sm:text-base font-semibold text-white cursor-pointer"
+                      className="twr-btn-gradient inline-flex items-center gap-2 px-3.5 py-2 sm:px-5 sm:py-3 text-xs sm:text-base font-semibold text-white cursor-pointer"
                     >
                       <span>Open Full Market & Charts</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </button>
                   </div>
                 </div>
               </ScrollReveal>
 
-              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div
+                data-testid="home-live-market-grid"
+                className="mt-4 sm:mt-8 grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
+              >
                 {market.status === 'loading' &&
                   Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="twr-card h-36 animate-pulse" />
+                    <div key={i} className="twr-card h-24 sm:h-36 animate-pulse" />
                   ))}
 
                 {market.status === 'unavailable' && (
-                  <div className="twr-card sm:col-span-2 lg:col-span-4 p-6 text-base text-slate-300">
+                  <div className="twr-card col-span-2 lg:col-span-4 p-4 sm:p-6 text-sm sm:text-base text-slate-300">
                     Live exchange market feed is temporarily unavailable ({market.error}). Open the{' '}
                     <button
                       type="button"
@@ -495,15 +590,19 @@ export function HomePage() {
                   </div>
                 )}
 
-                {market.coins.slice(0, 4).map((coin, idx) => {
+                {market.coins.slice(0, 6).map((coin, idx) => {
                   const up = coin.change24h >= 0;
                   return (
-                    <ScrollReveal key={coin.id} delay={idx * 0.05}>
+                    <ScrollReveal
+                      key={coin.id}
+                      delay={idx * 0.04}
+                      className={idx >= 4 ? 'sm:hidden' : ''}
+                    >
                       <motion.button
                         type="button"
                         onClick={() => navigate(`/market/${coin.symbol}`)}
                         whileHover={animOn && dt.animations.hoverLift ? { y: -4, scale: 1.01 } : undefined}
-                        className={`group relative w-full overflow-hidden rounded-2xl border p-5 text-left transition-colors duration-300 cursor-pointer bg-[#061028]/90 ${
+                        className={`group relative w-full overflow-hidden rounded-xl sm:rounded-2xl border p-2.5 sm:p-5 text-left transition-colors duration-300 cursor-pointer bg-[#061028]/90 ${
                           up
                             ? 'border-emerald-500/25 hover:border-emerald-400/60 hover:shadow-[0_14px_34px_-16px_rgba(16,185,129,0.4)]'
                             : 'border-rose-500/25 hover:border-rose-400/60 hover:shadow-[0_14px_34px_-16px_rgba(244,63,94,0.4)]'
@@ -517,22 +616,22 @@ export function HomePage() {
                           }`}
                         />
 
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div className="font-display text-xl font-bold text-white group-hover:text-cyan-200 transition-colors">
+                        <div className="flex items-start sm:items-center justify-between gap-1">
+                          <div className="min-w-0">
+                            <div className="font-display text-sm sm:text-xl font-bold text-white group-hover:text-cyan-200 transition-colors truncate">
                               {coin.symbol}
                             </div>
-                            <div className="text-sm text-slate-400">{coin.name}</div>
+                            <div className="text-[11px] sm:text-sm text-slate-400 truncate">{coin.name}</div>
                           </div>
                           <span
-                            className={`inline-flex items-center gap-1 text-sm font-mono-tabular font-semibold ${
+                            className={`inline-flex items-center gap-0.5 sm:gap-1 text-[11px] sm:text-sm font-mono-tabular font-semibold shrink-0 ${
                               up ? 'text-emerald-400' : 'text-rose-400'
                             }`}
                           >
                             {up ? (
-                              <TrendingUp className="h-4 w-4" />
+                              <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4" />
                             ) : (
-                              <TrendingDown className="h-4 w-4" />
+                              <TrendingDown className="h-3 w-3 sm:h-4 sm:w-4" />
                             )}
                             <span>
                               {up ? '+' : ''}
@@ -541,12 +640,14 @@ export function HomePage() {
                           </span>
                         </div>
 
-                        <div className="mt-4 font-mono-tabular text-2xl sm:text-3xl font-bold text-white">
+                        <div className="mt-1.5 sm:mt-4 font-mono-tabular text-base sm:text-3xl font-bold text-white truncate">
                           ${coin.price.toLocaleString(undefined, { maximumFractionDigits: coin.price < 10 ? 4 : 2 })}
                         </div>
-                        <div className="mt-2 flex items-center justify-between text-sm font-mono-tabular text-slate-400">
-                          <span>24h Vol: ${(coin.volume24h / 1e9).toFixed(2)}B</span>
-                          <span className="text-sky-300/80 opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="mt-1 sm:mt-2 flex items-center justify-between text-[11px] sm:text-sm font-mono-tabular text-slate-400">
+                          <span className="truncate">
+                            <span className="hidden sm:inline">24h </span>Vol: ${(coin.volume24h / 1e9).toFixed(2)}B
+                          </span>
+                          <span className="hidden sm:inline text-sky-300/80 opacity-0 transition-opacity group-hover:opacity-100">
                             Inspect →
                           </span>
                         </div>
@@ -566,15 +667,18 @@ export function HomePage() {
             key="intelligence"
             className="twr-section-spacing relative overflow-hidden border-b border-violet-500/20"
           >
-            <CinematicSectionBackdrop variant="intelligence" />
-            <div className="relative z-10 w-full px-3 sm:px-6 lg:px-8 space-y-12">
+            <CinematicSectionBackdrop
+              variant="intelligence"
+              homeSectionVideo={homeSectionVideos?.intelligence}
+            />
+            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
               <ScrollReveal>
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="text-sm font-semibold tracking-widest text-violet-300 uppercase">
+                    <p className="text-xs sm:text-sm font-semibold tracking-widest text-violet-300 uppercase">
                       Trading Intelligence Studio
                     </p>
-                    <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl lg:text-[2.65rem] leading-tight">
+                    <h2 className="mt-1 sm:mt-2 font-display text-2xl font-bold sm:text-4xl lg:text-[2.65rem] leading-tight">
                       <span className="twr-text-gradient-purple">
                         Interactive Market Mechanics & AI Structure Analysis
                       </span>
@@ -583,9 +687,9 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={() => navigate('/intelligence')}
-                    className="twr-radius inline-flex items-center gap-2 border border-violet-400/40 bg-[#100D2B]/80 px-4.5 py-2.5 text-sm sm:text-base font-medium text-sky-200 hover:border-cyan-400 hover:text-white cursor-pointer self-start sm:self-auto"
+                    className="twr-radius inline-flex items-center gap-2 border border-violet-400/40 bg-[#100D2B]/80 px-3.5 py-2 sm:px-4.5 sm:py-2.5 text-xs sm:text-base font-medium text-sky-200 hover:border-cyan-400 hover:text-white cursor-pointer self-start sm:self-auto"
                   >
-                    <Brain className="h-4 w-4 text-violet-300" />
+                    <Brain className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-violet-300" />
                     <span>Open Dedicated Studio</span>
                   </button>
                 </div>
@@ -611,8 +715,11 @@ export function HomePage() {
             key="videos"
             className="twr-section-spacing relative overflow-hidden border-b border-sky-500/20"
           >
-            <CinematicSectionBackdrop variant="videos" />
-            <div className="relative z-10 w-full px-3 sm:px-6 lg:px-8">
+            <CinematicSectionBackdrop
+              variant="videos"
+              homeSectionVideo={homeSectionVideos?.videos}
+            />
+            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8">
               <ScrollReveal>
                 <VideoGalleryShowcase isHomepage maxItems={6} />
               </ScrollReveal>
@@ -626,23 +733,26 @@ export function HomePage() {
             key="social"
             className="twr-section-spacing relative overflow-hidden"
           >
-            <CinematicSectionBackdrop variant="social" />
-            <div className="relative z-10 w-full px-3 sm:px-6 lg:px-8 text-center">
+            <CinematicSectionBackdrop
+              variant="social"
+              homeSectionVideo={homeSectionVideos?.social}
+            />
+            <div className="relative z-10 w-full px-1 sm:px-6 lg:px-8 text-center">
               <ScrollReveal>
-                <p className="text-sm font-semibold tracking-widest text-sky-300 uppercase">
+                <p className="text-xs sm:text-sm font-semibold tracking-widest text-sky-300 uppercase">
                   Global Community
                 </p>
-                <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl lg:text-[2.65rem] leading-tight">
+                <h2 className="mt-1 sm:mt-2 font-display text-2xl font-bold sm:text-4xl lg:text-[2.65rem] leading-tight">
                   <span className="twr-text-gradient">
                     Connect Across Our Verified International Channels
                   </span>
                 </h2>
-                <p className="mx-auto mt-3 max-w-4xl text-base text-slate-300 sm:text-lg">
+                <p className="mx-auto mt-2 sm:mt-3 max-w-4xl text-sm text-slate-300 sm:text-lg">
                   {config.about.communitySummary}
                 </p>
               </ScrollReveal>
 
-              <div className="mt-10">
+              <div className="mt-5 sm:mt-10">
                 <SocialChannelGrid />
               </div>
             </div>

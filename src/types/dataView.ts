@@ -182,12 +182,28 @@ export interface DataViewOrderFlowSummary {
 
 export interface DataViewAccessStatus {
   allowed: boolean;
-  reason?: 'disabled' | 'auth_required' | 'not_authorized' | 'admin_only' | 'session_replaced';
+  feature?: 'deep-data' | 'data-view';
+  reason?:
+    | 'disabled'
+    | 'auth_required'
+    | 'not_authorized'
+    | 'admin_only'
+    | 'session_replaced'
+    | 'premium_locked'
+    | 'member_suspended';
   code?: string;
   accessMode: 'public' | 'members' | 'admin-only';
   enabled: boolean;
   isAdmin: boolean;
   userEmail: string | null;
+  deepDataAllowed?: boolean;
+  dataViewAllowed?: boolean;
+  deepDataLocked?: boolean;
+  dataViewLocked?: boolean;
+  deepDataExpiresAt?: string | null;
+  dataViewExpiresAt?: string | null;
+  premiumPriceUsd?: number;
+  memberStatus?: 'active' | 'locked';
   modules: {
     candlestickChart: boolean;
     orderFlow: boolean;

@@ -63,22 +63,22 @@ export function ContactPage() {
   };
 
   return (
-    <div className="w-full px-3 py-12 sm:px-6 lg:px-8 sm:py-16">
-      <div className="grid gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-5 space-y-6">
+    <div className="w-full px-3 py-5 sm:px-6 lg:px-8 sm:py-16">
+      <div className="grid gap-5 sm:gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-5 space-y-4 sm:space-y-6">
           <div>
-            <p className="text-sm font-semibold tracking-widest text-cyan-300 uppercase">
+            <p className="text-xs sm:text-sm font-semibold tracking-widest text-cyan-300 uppercase">
               Contact & Partnerships
             </p>
-            <h1 className="mt-2 font-display text-4xl font-bold text-white sm:text-5xl">
+            <h1 className="mt-1.5 sm:mt-2 font-display text-2xl font-bold text-white sm:text-5xl">
               Reach the {config.brandName} Team
             </h1>
-            <p className="mt-3 text-base leading-relaxed text-slate-300">
+            <p className="mt-2 sm:mt-3 text-sm sm:text-base leading-relaxed text-slate-300">
               Questions about the Signals App, Trading Bot, Academy curriculum, or international partnerships? Send an inquiry directly to our team.
             </p>
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-6 text-base">
+          <div className="space-y-3 sm:space-y-4 rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-3.5 sm:p-6 text-sm sm:text-base">
             <div className="flex items-start gap-3">
               <Mail className="h-5 w-5 text-cyan-300 mt-1 shrink-0" />
               <div>
@@ -107,7 +107,7 @@ export function ContactPage() {
 
         <div className="lg:col-span-7">
           {submitted ? (
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-8 space-y-3">
+            <div className="rounded-xl sm:rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 sm:p-8 space-y-3">
               <div className="flex items-center gap-2 text-lg text-emerald-300 font-semibold">
                 <CheckCircle2 className="h-5 w-5" />
                 <span>Inquiry Received</span>
@@ -126,7 +126,7 @@ export function ContactPage() {
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-6 sm:p-8 space-y-4"
+              className="rounded-xl sm:rounded-2xl border border-slate-800 bg-[#0A1328]/85 p-4 sm:p-8 space-y-3.5 sm:space-y-4"
             >
               {error && (
                 <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">

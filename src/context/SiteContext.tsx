@@ -21,6 +21,11 @@ import {
   type VideoItem,
 } from '../types/cms';
 import { resolveHeroVideoPack } from './heroVideoPack';
+import {
+  buildAppShareUrl,
+  extractAppSlugFromPath,
+  resolveAppFromConfig,
+} from '../utils/appCatalog';
 
 export const OWNER_EMAILS: readonly string[] = [
   'niqashrose@gmail.com',
@@ -61,7 +66,9 @@ interface SiteContextValue {
   signOutAdmin: () => Promise<void>;
   reducedMotion: boolean;
   toggleReducedMotion: () => void;
-  trackAppDownloadClick: (appId: 'signals' | 'trading-bot' | 'academy') => Promise<void>;
+  trackAppDownloadClick: (
+    appId: 'signals' | 'trading-bot' | 'academy' | 'rose-ai-studio' | 'rose-ai-business',
+  ) => Promise<void>;
   isChartFullscreen: boolean;
   setIsChartFullscreen: (v: boolean) => void;
 }
@@ -176,6 +183,32 @@ export function mergeSiteConfig(partial: Partial<SiteConfig> | undefined): SiteC
         Array.isArray(partial.academy?.courses) && partial.academy.courses.length > 0
           ? partial.academy.courses
           : DEFAULT_SITE_CONFIG.academy.courses,
+    },
+    roseAiStudio: {
+      ...DEFAULT_SITE_CONFIG.roseAiStudio,
+      ...(partial.roseAiStudio || {}),
+      features:
+        Array.isArray(partial.roseAiStudio?.features) && partial.roseAiStudio.features.length > 0
+          ? partial.roseAiStudio.features
+          : DEFAULT_SITE_CONFIG.roseAiStudio.features,
+      installSteps:
+        Array.isArray(partial.roseAiStudio?.installSteps) &&
+        partial.roseAiStudio.installSteps.length > 0
+          ? partial.roseAiStudio.installSteps
+          : DEFAULT_SITE_CONFIG.roseAiStudio.installSteps,
+    },
+    roseAiBusiness: {
+      ...DEFAULT_SITE_CONFIG.roseAiBusiness,
+      ...(partial.roseAiBusiness || {}),
+      features:
+        Array.isArray(partial.roseAiBusiness?.features) && partial.roseAiBusiness.features.length > 0
+          ? partial.roseAiBusiness.features
+          : DEFAULT_SITE_CONFIG.roseAiBusiness.features,
+      installSteps:
+        Array.isArray(partial.roseAiBusiness?.installSteps) &&
+        partial.roseAiBusiness.installSteps.length > 0
+          ? partial.roseAiBusiness.installSteps
+          : DEFAULT_SITE_CONFIG.roseAiBusiness.installSteps,
     },
     liveMarket: {
       ...DEFAULT_SITE_CONFIG.liveMarket,
@@ -577,23 +610,67 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
   }, [activeConfig.designTheme, reducedMotion]);
 
-  // Sync SEO meta tags and GA4 dynamically on route/config change
+  // Sync SEO meta tags, Open Graph, Twitter Cards, canonical, and GA4 dynamically on route/config change
   useEffect(() => {
+    const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      if (!content) return;
+      let tag = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    };
+
+    const upsertCanonical = (href: string) => {
+      if (!href) return;
+      let link = document.querySelector('link[rel="canonical"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.setAttribute('rel', 'canonical');
+        document.head.appendChild(link);
+      }
+      link.setAttribute('href', href);
+    };
+
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const appSlug = extractAppSlugFromPath(route);
+    const matchedApp = appSlug ? resolveAppFromConfig(activeConfig, appSlug) : null;
+
     let title = activeConfig.seo.siteTitle;
     let desc = activeConfig.seo.metaDescription;
-    if (route === '/apps/signals') {
-      title = activeConfig.signalsApp.socialTitle || activeConfig.signalsApp.title;
-      desc = activeConfig.signalsApp.socialDescription || activeConfig.signalsApp.description;
-    } else if (route === '/apps/trading-bot' || route === '/apps/bot') {
-      title = activeConfig.tradingBot.socialTitle || activeConfig.tradingBot.title;
-      desc = activeConfig.tradingBot.socialDescription || activeConfig.tradingBot.description;
-    } else if (route === '/apps/academy' || route === '/academy') {
-      title = activeConfig.academy.socialTitle || activeConfig.academy.title;
-      desc = activeConfig.academy.socialDescription || activeConfig.academy.description;
+    let img = activeConfig.seo.ogImageUrl || '';
+    let canonical = origin ? `${origin}${route === '/' ? '' : route}` : route;
+
+    if (matchedApp) {
+      title = matchedApp.socialTitle || `${matchedApp.title} — Trade With Rose`;
+      desc = matchedApp.socialDescription || matchedApp.shortDescription || matchedApp.description;
+      img = matchedApp.socialImageUrl || matchedApp.coverImage;
+      canonical = origin ? buildAppShareUrl(origin, matchedApp.sharePath) : matchedApp.sharePath;
     }
+
+    const absImg = img
+      ? /^https?:\/\//i.test(img)
+        ? img
+        : origin
+          ? `${origin}${img.startsWith('/') ? '' : '/'}${img}`
+          : img
+      : '';
+
     if (title) document.title = title;
-    const descTag = document.querySelector('meta[name="description"]');
-    if (descTag && desc) descTag.setAttribute('content', desc);
+    upsertMeta('name', 'description', desc);
+    upsertMeta('property', 'og:title', title);
+    upsertMeta('property', 'og:description', desc);
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:site_name', 'Trade With Rose');
+    upsertMeta('property', 'og:url', canonical);
+    if (absImg) upsertMeta('property', 'og:image', absImg);
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:title', title);
+    upsertMeta('name', 'twitter:description', desc);
+    if (absImg) upsertMeta('name', 'twitter:image', absImg);
+    upsertCanonical(canonical);
 
     const gaId = activeConfig.seo.googleAnalyticsId?.trim();
     if (gaId && /^G-[A-Z0-9]+$/i.test(gaId)) {
@@ -635,18 +712,23 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, [route]);
 
-  const trackAppDownloadClick = useCallback(async (appId: 'signals' | 'trading-bot' | 'academy') => {
-    try {
-      await fetch('/api/analytics/download', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ appId }),
-        keepalive: true,
-      });
-    } catch {
-      // Non-blocking telemetry
-    }
-  }, []);
+  const trackAppDownloadClick = useCallback(
+    async (
+      appId: 'signals' | 'trading-bot' | 'academy' | 'rose-ai-studio' | 'rose-ai-business',
+    ) => {
+      try {
+        await fetch('/api/analytics/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ appId }),
+          keepalive: true,
+        });
+      } catch {
+        // Non-blocking telemetry
+      }
+    },
+    [],
+  );
 
   const openAuthModal = useCallback((mode: 'login' | 'signup' = 'login') => {
     setAuthError(null);

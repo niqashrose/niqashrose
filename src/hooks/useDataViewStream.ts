@@ -16,6 +16,7 @@ export type DataViewStreamStatus = 'idle' | 'connecting' | 'live' | 'reconnectin
 export interface UseDataViewStreamArgs {
   user: User | null;
   authReady: boolean;
+  feature?: 'deep-data' | 'data-view';
   symbol: string;
   exchangeMode: DataViewExchangeMode;
   timeframe: DataViewTimeframe;
@@ -38,6 +39,7 @@ export interface UseDataViewStreamResult {
 export function useDataViewStream({
   user,
   authReady,
+  feature = 'data-view',
   symbol,
   exchangeMode,
   timeframe,
@@ -70,17 +72,29 @@ export function useDataViewStream({
     setRefreshNonce((n) => n + 1);
   }, []);
 
-  // 1. Verify Data View server-side access whenever auth changes
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string> | undefined> => {
+    const token = await getToken();
+    if (!token) return undefined;
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    const activeSid = user ? getStoredSessionId(user.uid) : null;
+    if (activeSid) {
+      headers['X-Session-Id'] = activeSid;
+    }
+    return headers;
+  }, [getToken, user]);
+
+  // 1. Verify feature-specific server-side access whenever auth changes
   useEffect(() => {
     if (!authReady) return;
     let cancelled = false;
     setAccessLoading(true);
     (async () => {
       try {
-        const token = await getToken();
-        const resp = await fetch(dataPlatformApiUrl('/api/data-view/access'), {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        });
+        const headers = await getAuthHeaders();
+        const resp = await fetch(
+          dataPlatformApiUrl(`/api/data-view/access?feature=${encodeURIComponent(feature)}`),
+          { headers },
+        );
         const status = (await resp.json()) as DataViewAccessStatus;
         if (!cancelled) {
           setAccess(status);
@@ -96,7 +110,7 @@ export function useDataViewStream({
     return () => {
       cancelled = true;
     };
-  }, [authReady, getToken, refreshNonce]);
+  }, [authReady, feature, getAuthHeaders, refreshNonce]);
 
   // 2. Load USDT Perpetual Futures catalog once allowed
   useEffect(() => {
@@ -104,9 +118,9 @@ export function useDataViewStream({
     let cancelled = false;
     (async () => {
       try {
-        const token = await getToken();
+        const headers = await getAuthHeaders();
         const resp = await fetch(dataPlatformApiUrl('/api/data-view/symbols'), {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          headers,
         });
         if (!resp.ok) return;
         const json = (await resp.json()) as { symbols?: DataViewSymbolInfo[] };
@@ -121,7 +135,7 @@ export function useDataViewStream({
     return () => {
       cancelled = true;
     };
-  }, [access?.allowed, getToken]);
+  }, [access?.allowed, getAuthHeaders]);
 
   // 3. Bootstrap session + live WebSocket subscription
   useEffect(() => {
@@ -141,7 +155,7 @@ export function useDataViewStream({
     setError(null);
 
     const bootstrapAndConnect = async () => {
-      const token = await getToken();
+      const headers = await getAuthHeaders();
       if (disposed) return;
 
       // Initial REST bootstrap for immediate candles & snapshot
@@ -153,7 +167,7 @@ export function useDataViewStream({
           whaleThresholdUsd: String(whaleThresholdUsd),
         });
         const resp = await fetch(dataPlatformApiUrl(`/api/data-view/bootstrap?${qs.toString()}`), {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          headers,
         });
         if (!resp.ok) {
           const errJson = (await resp.json().catch(() => ({}))) as { error?: string };
@@ -180,6 +194,7 @@ export function useDataViewStream({
 
         setStreamStatus(retries > 0 ? 'reconnecting' : 'connecting');
         const wsParams = new URLSearchParams();
+        wsParams.set('feature', feature);
         if (freshToken) wsParams.set('token', freshToken);
         if (activeSid) wsParams.set('sessionId', activeSid);
         const wsQs = wsParams.toString();
@@ -345,7 +360,7 @@ export function useDataViewStream({
       }
       wsRef.current = null;
     };
-  }, [authReady, accessLoading, access, symbol, exchangeMode, timeframe, whaleThresholdUsd, getToken, refreshNonce]);
+  }, [authReady, accessLoading, access, feature, symbol, exchangeMode, timeframe, whaleThresholdUsd, getToken, getAuthHeaders, user, refreshNonce]);
 
   return {
     access,
